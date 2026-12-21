@@ -1,0 +1,605 @@
+/*
+ * "Server" van de app, op de telefoon zelf.
+ * Leest en schrijft rechtstreeks in je Google Sheet via de Google Sheets API,
+ * haalt koersen bij Yahoo Finance en bewaart instellingen enkel op dit toestel.
+ * Er is geen tussenserver: data gaat alleen tussen je telefoon en Google/Yahoo.
+ */
+import { CapacitorHttp } from '@capacitor/core';
+import { SocialLogin } from '@capgo/capacitor-social-login';
+import { GOOGLE_WEB_CLIENT_ID } from './config.js';
+
+const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+const API = 'https://sheets.googleapis.com/v4/spreadsheets/';
+
+/* ---------------- lokale opslag (alleen op dit toestel) ---------------- */
+const ls = {
+  get(k, d) { try { const s = localStorage.getItem('pf_' + k); return s ? JSON.parse(s) : d; } catch (e) { return d; } },
+  set(k, v) { localStorage.setItem('pf_' + k, JSON.stringify(v)); },
+  del(k) { localStorage.removeItem('pf_' + k); }
+};
+
+/* ---------------- Google-aanmelding ---------------- */
+let initDone = false, tok = null, tokAt = 0;
+async function gInit() {
+  if (initDone) return;
+  if (!GOOGLE_WEB_CLIENT_ID) throw new Error('De Google-koppeling is nog niet ingesteld (client-ID ontbreekt).');
+  await SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, mode: 'online' } });
+  initDone = true;
+}
+async function gLogin() {
+  await gInit();
+  const r = await SocialLogin.login({ provider: 'google', options: { scopes: [SCOPE] } });
+  const res = r.result || r;
+  const t = (res.accessToken && (res.accessToken.token || res.accessToken)) || res.access_token;
+  if (!t || typeof t !== 'string') throw new Error('Geen toegang gekregen tot Google Sheets.');
+  tok = t; tokAt = Date.now();
+  if (res.profile && res.profile.email) ls.set('email', res.profile.email);
+  return t;
+}
+async function token() {
+  if (tok && Date.now() - tokAt < 45 * 60e3) return tok;
+  return gLogin();
+}
+async function gfetch(url, opt, retry) {
+  const t = await token();
+  const o = Object.assign({}, opt || {});
+  o.headers = Object.assign({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, o.headers || {});
+  const r = await fetch(url, o);
+  if (r.status === 401 && !retry) { tok = null; return gfetch(url, opt, true); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = (j.error && j.error.message) || ('Google Sheets gaf fout ' + r.status);
+    if (r.status === 404) throw new Error('Sheet niet gevonden. Controleer de link in Instellingen.');
+    if (r.status === 403) throw new Error('Geen toegang tot deze sheet met dit Google-account.');
+    throw new Error(m);
+  }
+  return j;
+}
+function sid() { const s = ls.get('sheetId', ''); if (!s) throw new Error('NOCONNECT'); return s; }
+const q = s => "'" + String(s).replace(/'/g, "''") + "'";
+
+async function sheetList() {
+  const j = await gfetch(API + sid() + '?fields=properties.title,sheets.properties(title,sheetId)');
+  return { title: j.properties.title, sheets: j.sheets.map(s => ({ title: s.properties.title, id: s.properties.sheetId })) };
+}
+async function getValues(titles, render) {
+  const p = titles.map(t => 'ranges=' + encodeURIComponent(q(t) + '!A1:AZ')).join('&');
+  const j = await gfetch(API + sid() + '/values:batchGet?' + p + '&valueRenderOption=' + (render || 'UNFORMATTED_VALUE') + '&dateTimeRenderOption=SERIAL_NUMBER');
+  return (j.valueRanges || []).map(v => v.values || []);
+}
+
+/* ---------------- tabbladen herkennen aan hun kolomkoppen ---------------- */
+const norm = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+function col(hdr, re) { for (let i = 0; i < hdr.length; i++) if (re.test(norm(hdr[i]))) return i + 1; return 0; }
+
+function detect(list, all) {
+  const out = {};
+  list.forEach((s, i) => {
+    const h = (all[i] && all[i][0]) || [];
+    const hn = h.map(norm).join(' | ');
+    if (!out.tx && /ticker/.test(hn) && /(amount of shares|aantal)/.test(hn)) out.tx = s.title;
+    else if (!out.old && /year sold/.test(hn)) out.old = s.title;
+    else if (!out.div && /netto/.test(hn) && /gross|bruto/.test(hn)) out.div = s.title;
+    else if (!out.dep && /(^|\| )(date|datum)( \||$)/.test(hn) && /amount|bedrag/.test(hn) && /broker/.test(hn) && !/ticker/.test(hn)) out.dep = s.title;
+  });
+  return out;
+}
+
+function autoTxCfg(title, hdr, rows) {
+  const cols = {
+    date: col(hdr, /^(date|datum)$/),
+    type: col(hdr, /^transac|sold \/ bought/),
+    ticker: col(hdr, /ticker/),
+    name: col(hdr, /^(name|naam)$/),
+    currency: col(hdr, /^(currency|munt|valuta)$/),
+    fx: col(hdr, /currency rate|wisselkoers/),
+    qty: col(hdr, /amount of shares|aantal/),
+    price: col(hdr, /price per share|koers|prijs/),
+    tob: col(hdr, /calculated tax|beurstaks|^tob/),
+    fees: col(hdr, /makelaarsloon/),
+    broker: col(hdr, /^broker$/)
+  };
+  Object.keys(cols).forEach(k => { if (!cols[k]) delete cols[k]; });
+  const typeMap = {};
+  if (cols.type) rows.slice(1).forEach(r => {
+    const v = String(r[cols.type - 1] == null ? '' : r[cols.type - 1]).trim();
+    if (!v || typeMap[v]) return;
+    const l = v.toLowerCase();
+    typeMap[v] = /sold|verkoop|verkocht|sell/.test(l) ? 'sell' : /bought|koop|gekocht|buy/.test(l) ? 'buy' : /divid/.test(l) ? 'dividend' : 'ignore';
+  });
+  return { sheet: title, headerRow: 1, cols, typeMap, fxMode: 'auto', costsInEur: true, dividendGross: true,
+    kindCol: col(hdr, /etf\/stock|^type$/), tobPctCol: col(hdr, /broker costs in %|beurstaks in %/) };
+}
+
+/* ---------------- waarden omzetten ---------------- */
+function cellDate(v) {
+  if (typeof v === 'number' && v > 20000 && v < 80000) {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5);
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12);
+  }
+  return toDate_(v);
+}
+
+function readTx(cfg, rows) {
+  const out = [];
+  rows.forEach((r, i) => {
+    if (i < cfg.headerRow) return;
+    const g = k => (cfg.cols[k] ? r[cfg.cols[k] - 1] : '');
+    const type = (cfg.typeMap || {})[String(g('type') == null ? '' : g('type')).trim()];
+    if (!type || type === 'ignore') return;
+    const d = cellDate(g('date'));
+    if (!d) return;
+    const t = {
+      row: i + 1, date: d, key: key_(d),
+      broker: String(g('broker') || '').trim() || 'Onbekend', type,
+      ticker: String(g('ticker') || '').trim().toUpperCase(), name: String(g('name') || '').trim(),
+      qty: Math.abs(num_(g('qty'))), price: Math.abs(num_(g('price'))),
+      currency: String(g('currency') || '').trim().toUpperCase(), fx: Math.abs(num_(g('fx'))),
+      fees: Math.abs(num_(g('fees'))), tob: Math.abs(num_(g('tob'))), rv: Math.abs(num_(g('rv'))), amount: Math.abs(num_(g('amount'))),
+      kind: cfg.kindCol ? String(r[cfg.kindCol - 1] || '').trim() : ''
+    };
+    if ((type === 'buy' || type === 'sell') && (!t.ticker || !t.qty)) return;
+    out.push(t);
+  });
+  return out;
+}
+
+function readSimple(rows, kind, txs) {
+  if (!rows.length) return [];
+  const h = rows[0];
+  const out = [];
+  if (kind === 'dep') {
+    const cD = col(h, /^(date|datum)$/), cA = col(h, /amount|bedrag/), cB = col(h, /broker/);
+    rows.slice(1).forEach((r, i) => {
+      const d = cellDate(r[cD - 1]); if (!d) return;
+      const a = num_(r[cA - 1]); if (!a) return;
+      out.push({ row: i + 2, date: d, key: key_(d), type: a < 0 ? 'withdrawal' : 'deposit', broker: String(r[cB - 1] || '').trim() || 'Onbekend',
+        ticker: '', name: '', qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: 0, amount: Math.abs(a) });
+    });
+  } else if (kind === 'div') {
+    const cD = col(h, /^(date|datum)$/), cN = col(h, /netto|net$/), cG = col(h, /gross|bruto/), cT = col(h, /^type$/), cS = col(h, /^(stock|aandeel|name|naam)$/);
+    const byName = {};
+    txs.forEach(t => { if (t.name && t.ticker) byName[norm(t.name)] = t; });
+    const find = n => {
+      const k = norm(n); if (!k) return null;
+      if (byName[k]) return byName[k];
+      const hit = Object.keys(byName).find(x => x.indexOf(k) > -1 || k.indexOf(x) > -1);
+      return hit ? byName[hit] : null;
+    };
+    rows.slice(1).forEach((r, i) => {
+      const d = cellDate(r[cD - 1]); if (!d) return;
+      const net = num_(r[cN - 1]), gross = num_(r[cG - 1]) || net;
+      if (!net && !gross) return;
+      const stock = String(r[cS - 1] || '').trim(), ty = String(r[cT - 1] || '').trim();
+      const m = find(stock);
+      const isDiv = !ty || /divid/i.test(ty);
+      out.push({ row: i + 2, date: d, key: key_(d), type: 'dividend', broker: m ? m.broker : 'Onbekend',
+        ticker: m ? m.ticker : '', name: (stock || ty || 'Onbekend') + (isDiv ? '' : ' (' + ty + ')'),
+        qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: Math.max(0, gross - net), amount: gross, dividendGross: true });
+    });
+  } else if (kind === 'old') {
+    const cR = col(h, /realis.*€|realiz.*€|gain\/loss in/);
+    let sum = 0, n = 0;
+    rows.slice(1).forEach(r => { const v = r[cR - 1]; if (typeof v === 'number' || /\d/.test(String(v || ''))) { sum += num_(v); n++; } });
+    return { sum, n };
+  }
+  return out;
+}
+
+/* ---------------- Yahoo Finance (via de native HTTP-laag, geen CORS) ---------------- */
+async function yahooChart(sym, qs) {
+  try {
+    const r = await CapacitorHttp.get({ url: 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?' + qs, headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (r.status !== 200) return null;
+    const j = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+    return j.chart.result[0];
+  } catch (e) { return null; }
+}
+function parseChart(c) {
+  if (!c) return null;
+  const ts = c.timestamp || [], cl = ((c.indicators.quote || [])[0] || {}).close || [];
+  let div = 1, cur = String(c.meta.currency || '');
+  if (cur === 'GBp' || cur === 'GBX') { div = 100; cur = 'GBP'; }
+  const closes = {};
+  ts.forEach((s, k) => { if (cl[k] != null) closes[key_(new Date(s * 1000))] = cl[k] / div; });
+  return { closes, currency: cur.toUpperCase(), price: (c.meta.regularMarketPrice || 0) / div,
+    prev: (c.meta.chartPreviousClose || c.meta.previousClose || 0) / div, name: String(c.meta.longName || c.meta.shortName || '') };
+}
+async function fetchHist(symbols, start) {
+  const p1 = Math.floor(start.getTime() / 1000) - 86400 * 10, p2 = Math.floor(Date.now() / 1000) + 86400;
+  const res = await Promise.all(symbols.map(s => yahooChart(s, 'period1=' + p1 + '&period2=' + p2 + '&interval=1d')));
+  const out = {};
+  res.forEach((c, i) => { const d = parseChart(c); if (d) out[symbols[i]] = d; });
+  return out;
+}
+async function quotes(tickers, meta) {
+  const ys = tickers.map(t => yahooSymbol_(t, meta));
+  const fx = ['EURUSD=X', 'EURGBP=X', 'EURCHF=X'];
+  const res = await Promise.all(ys.concat(fx).map(s => yahooChart(s, 'range=1d&interval=1d')));
+  const q = {}, fxNow = {};
+  tickers.forEach((t, i) => {
+    const d = parseChart(res[i]); if (!d || !d.price) return;
+    q[t] = { price: d.price, cur: d.currency, chg: d.prev ? (d.price / d.prev - 1) * 100 : null, name: d.name };
+  });
+  fx.forEach((s, i) => { const d = parseChart(res[ys.length + i]); if (d && d.price) fxNow[s.slice(3, 6)] = d.price; });
+  const last = ls.get('lastQuotes', {});
+  Object.keys(q).forEach(t => { last[t] = { p: q[t].price, c: q[t].cur }; });
+  ls.set('lastQuotes', last);
+  return { q, fx: fxNow };
+}
+
+/* ---------------- alles inlezen ---------------- */
+async function readAll() {
+  const info = await sheetList();
+  let map = ls.get('sheets', null);
+  const titles = info.sheets.map(s => s.title);
+  if (!map || !titles.includes(map.tx)) {
+    const all = await getValues(titles);
+    map = detect(info.sheets, all);
+    ls.set('sheets', map);
+    if (map.tx && !ls.get('cfg', null)) {
+      const rows = all[titles.indexOf(map.tx)];
+      ls.set('cfg', autoTxCfg(map.tx, rows[0] || [], rows));
+    }
+  }
+  const cfg = ls.get('cfg', null);
+  if (!cfg) throw new Error('NOCONFIG');
+  const want = [cfg.sheet, map.dep, map.div, map.old].filter(Boolean);
+  const vals = await getValues(want);
+  const V = t => (t ? vals[want.indexOf(t)] || [] : []);
+  const txs = readTx(cfg, V(cfg.sheet));
+  const trades = txs.slice();
+  const extra = []
+    .concat(map.dep ? readSimple(V(map.dep), 'dep', trades) : [])
+    .concat(map.div ? readSimple(V(map.div), 'div', trades) : []);
+  const all = txs.filter(t => !(map.div && t.type === 'dividend') && !(map.dep && (t.type === 'deposit' || t.type === 'withdrawal'))).concat(extra);
+  all.sort((a, b) => a.date - b.date || a.row - b.row);
+  const old = map.old ? readSimple(V(map.old), 'old') : null;
+  return { info, map, cfg, txs: all, old };
+}
+
+/* fxMode 'auto': 1,08 → 1 EUR = 1,08 USD; 0,92 → 1 USD = 0,92 EUR */
+function prep(txs, cfg, fxSeries, instCur, fxNow, warn) {
+  const c = Object.assign({}, cfg);
+  if (c.fxMode === 'auto') {
+    txs.forEach(t => { if (t.fx > 0 && t.fx < 1 && t.currency !== 'EUR') t.fx = 1 / t.fx; });
+    c.fxMode = 'foreignPerEur';
+  }
+  prepTx_(txs, c, fxSeries, instCur, fxNow, warn);
+}
+
+/* ---------------- sessie en pincode ---------------- */
+let session = null;
+function check(t) { if (!t || t !== session) throw new Error('SESSION'); }
+async function sha(s) {
+  let b = new TextEncoder().encode(s);
+  for (let i = 0; i < 2000; i++) b = new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+  return Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function newTok() { const a = new Uint8Array(16); crypto.getRandomValues(a); session = Array.from(a).map(x => x.toString(16).padStart(2, '0')).join(''); return session; }
+
+function sheetIdFrom(u) {
+  const m = String(u || '').match(/\/d\/([a-zA-Z0-9_-]{20,})/) || String(u || '').match(/^([a-zA-Z0-9_-]{30,})$/);
+  return m ? m[1] : '';
+}
+
+/* ---------------- functies die de schermen aanroepen ---------------- */
+export const api = {
+  async getStatus() {
+    return { hasPin: !!ls.get('pin', null), configured: !!ls.get('cfg', null), connected: !!ls.get('sheetId', ''), email: ls.get('email', '') };
+  },
+  async connect(url) {
+    const id = sheetIdFrom(url);
+    if (!id) throw new Error('Plak de volledige link van je Google Sheet (https://docs.google.com/spreadsheets/d/...).');
+    await gLogin();
+    const prev = ls.get('sheetId', '');
+    ls.set('sheetId', id);
+    if (prev !== id) { ls.del('sheets'); ls.del('cfg'); ls.del('hist'); }
+    try { const i = await sheetList(); return i.title; } catch (e) { ls.set('sheetId', prev); throw e; }
+  },
+  async disconnect() {
+    try { await SocialLogin.logout({ provider: 'google' }); } catch (e) { /* al afgemeld */ }
+    tok = null; ['sheetId', 'sheets', 'cfg', 'hist', 'email'].forEach(ls.del);
+    return true;
+  },
+  async setPin(pin, t) {
+    if (ls.get('pin', null) && t) check(t);
+    if (!/^\d{4,8}$/.test(String(pin))) throw new Error('Gebruik 4 tot 8 cijfers.');
+    const salt = Math.random().toString(36).slice(2);
+    ls.set('pin', { salt, h: await sha(salt + pin) });
+    return newTok();
+  },
+  async login(pin) {
+    const p = ls.get('pin', null);
+    const lock = ls.get('lock', { n: 0, until: 0 });
+    if (Date.now() < lock.until) throw new Error('Te veel pogingen. Probeer over ' + Math.ceil((lock.until - Date.now()) / 60000) + ' min opnieuw.');
+    if (!p || await sha(p.salt + pin) !== p.h) {
+      lock.n++; if (lock.n >= 5) { lock.until = Date.now() + 15 * 60e3; lock.n = 0; }
+      ls.set('lock', lock);
+      throw new Error('Foute pincode.');
+    }
+    ls.set('lock', { n: 0, until: 0 });
+    return newTok();
+  },
+  async logout() { session = null; return true; },
+
+  async getSetupInfo(t) {
+    check(t);
+    const i = await sheetList();
+    return { sheets: i.sheets.map(s => s.title), config: ls.get('cfg', null), fields: FIELDS };
+  },
+  async getHeaders(t, sheet, row) {
+    check(t);
+    const v = (await getValues([sheet]))[0];
+    return (v[(Number(row) || 1) - 1] || []).map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim());
+  },
+  async getTypeValues(t, sheet, row, c) {
+    check(t);
+    const v = (await getValues([sheet]))[0];
+    return uniq_(v.slice(Number(row) || 1).map(r => String(r[c - 1] == null ? '' : r[c - 1]).trim())).slice(0, 30);
+  },
+  async saveConfig(t, cfg) {
+    check(t);
+    const old = ls.get('cfg', {}) || {};
+    cfg.kindCol = old.sheet === cfg.sheet ? old.kindCol : 0;
+    cfg.tobPctCol = old.sheet === cfg.sheet ? old.tobPctCol : 0;
+    ls.set('cfg', cfg); ls.del('hist');
+    return true;
+  },
+  async saveMeta(t, tk, m) {
+    check(t);
+    const meta = ls.get('meta', {});
+    const cur = meta[tk] || {};
+    ['sector', 'yahoo'].forEach(k => { if (m[k] !== undefined) cur[k] = String(m[k] || '').trim(); });
+    if (m.photo !== undefined) cur.photo = num_(m.photo);
+    meta[tk] = cur; ls.set('meta', meta);
+    return true;
+  },
+  async saveTaxSettings(t, s) {
+    check(t);
+    const x = ls.get('tax', { base: {} });
+    x.base = x.base || {};
+    if (s.year && s.base !== undefined && s.base !== '') x.base[String(s.year)] = Math.max(0, num_(s.base));
+    ls.set('tax', x);
+    return true;
+  },
+
+  async lookupTicker(t, ticker) {
+    check(t);
+    const c = parseChart(await yahooChart(yahooSymbol_(ticker, ls.get('meta', {})), 'range=1d&interval=1d'));
+    return { ticker, name: c ? c.name : '', currency: c ? c.currency : '' };
+  },
+  async getPriceHistory(t, ticker) {
+    check(t);
+    const sym = yahooSymbol_(ticker, ls.get('meta', {}));
+    const s = new Date(); s.setFullYear(s.getFullYear() - 10);
+    const d = (await fetchHist([sym], s))[sym];
+    return { sym, cur: d ? d.currency : '', points: d ? Object.keys(d.closes).sort().map(k => [k, Math.round(d.closes[k] * 10000) / 10000]) : [] };
+  },
+
+  async getDashboard(t) {
+    check(t);
+    const warn = [];
+    const { map, cfg, txs, old } = await readAll();
+    const meta0 = ls.get('meta', {});
+    const tickers = uniq_(txs.filter(x => x.type === 'buy' || x.type === 'sell').map(x => x.ticker));
+    const kind = {};
+    txs.forEach(x => { if (x.kind) kind[x.ticker] = /etf/i.test(x.kind) ? 'ETF' : 'Aandelen'; });
+    const meta = {};
+    tickers.forEach(tk => { meta[tk] = Object.assign({}, meta0[tk] || {}); if (!meta[tk].sector && kind[tk]) meta[tk].sector = kind[tk]; });
+    const live = await quotes(tickers, meta0);
+    const hist = ls.get('hist', { scopes: {}, fx: {}, updated: '' });
+    const cached = ls.get('lastQuotes', {});
+    const instCur = {};
+    tickers.forEach(tk => { instCur[tk] = (live.q[tk] && live.q[tk].cur) || (cached[tk] && cached[tk].c) || ''; });
+    prep(txs, cfg, hist.fx || {}, instCur, live.fx, warn);
+    const px = tk => {
+      const qq = live.q[tk] || {}, c = cached[tk] || {};
+      const price = qq.price || c.p || 0, cur = instCur[tk] || 'EUR';
+      let r = 1;
+      if (cur !== 'EUR') {
+        const f = live.fx[cur] || fxAt_((hist.fx || {})[cur], '9999');
+        r = f ? 1 / f : 1;
+        if (!f) warn.push('Geen actuele wisselkoers voor ' + cur + '.');
+      }
+      return { price, cur, eurRate: r, chg: qq.price ? qq.chg : null, name: qq.name || '' };
+    };
+    const brokers = uniq_(txs.filter(x => x.broker !== 'Onbekend').map(x => x.broker));
+    const scopes = { ALL: calc_(txs, px, meta, warn) };
+    brokers.forEach(b => { scopes[b] = calc_(txs.filter(x => x.broker === b), px, meta, []); });
+    scopes.ALL.alloc.broker = {};
+    brokers.forEach(b => { if (scopes[b].totals.value > 0) scopes.ALL.alloc.broker[b] = scopes[b].totals.value; });
+    if (old && old.n) {
+      const T = scopes.ALL.totals;
+      T.realizedCalc = T.realized; T.realized = old.sum;
+      T.total = T.unreal + T.realized + T.dividends;
+    }
+    const tax = tax_(txs, px, meta, hist.photo || {}, Object.assign({ base: {}, rate: 0.10 }, ls.get('tax', {}), { optIn: {} }), warn);
+    const names = {};
+    tickers.forEach(tk => {
+      const p = scopes.ALL.positions.find(x => x.ticker === tk), tx = txs.find(x => x.ticker === tk && x.name);
+      names[tk] = (p && p.name) || (tx && tx.name) || (live.q[tk] && live.q[tk].name) || tk;
+    });
+    const fr = await formulaCols(cfg);
+    const mapped = Object.keys(cfg.cols).filter(k => cfg.cols[k] && !fr[cfg.cols[k]]);
+    if (cfg.kindCol) mapped.push('kind');
+    if (cfg.tobPctCol) mapped.push('tobPct');
+    if (map.div) mapped.push('amount', 'rv');
+    if (map.dep) mapped.push('amount');
+    const types = uniq_(Object.keys(cfg.typeMap || {}).map(k => cfg.typeMap[k]).filter(x => x !== 'ignore'));
+    if (map.div) types.push('dividend');
+    if (map.dep) types.push('deposit', 'withdrawal');
+    const today = key_(new Date());
+    return {
+      brokers, scopes, tax, names, photoAuto: hist.photo || {},
+      history: hist.scopes || {}, historyUpdated: hist.updated || '', histStale: !hist.updated || hist.sig !== sig(txs) || hist.updated.slice(0, 10) !== today,
+      tickers: tickers.map(tk => ({ ticker: tk, name: names[tk] })),
+      mapped: uniq_(mapped), typesAvailable: uniq_(types), warnings: uniq_(warn).slice(0, 15), today,
+      sheets: map, email: ls.get('email', '')
+    };
+  },
+
+  async refreshHistory(t) { check(t); return rebuildHistory(); },
+
+  async addTransaction(t, tx) {
+    check(t);
+    const map = ls.get('sheets', {}) || {}, cfg = ls.get('cfg', null);
+    if (!cfg) throw new Error('NOCONFIG');
+    const ty = tx.type;
+    const d = toDate_(tx.date);
+    if (!d) throw new Error('Ongeldige datum.');
+    const dateF = '=DATE(' + d.getFullYear() + ',' + (d.getMonth() + 1) + ',' + d.getDate() + ')';
+    const n = v => (v === '' || v == null ? '' : num_(v));
+    if (ty === 'buy' || ty === 'sell') {
+      const tv = Object.keys(cfg.typeMap).find(k => cfg.typeMap[k] === ty);
+      if (!tv) throw new Error('Geen waarde voor dit type gevonden in je sheet.');
+      const vals = {};
+      const C = cfg.cols;
+      const put = (c, v) => { if (c && v !== '' && v != null) vals[c] = v; };
+      put(C.date, dateF); put(C.type, tv); put(C.ticker, String(tx.ticker).toUpperCase()); put(C.name, tx.name);
+      put(C.currency, tx.currency); put(C.fx, tx.currency !== 'EUR' ? n(tx.fx) : ''); put(C.qty, n(tx.qty)); put(C.price, n(tx.price));
+      put(C.fees, n(tx.fees)); put(C.tob, n(tx.tob)); put(C.broker, tx.broker);
+      put(cfg.kindCol, tx.kind);
+      if (cfg.tobPctCol && tx.tobPct !== '' && tx.tobPct != null) vals[cfg.tobPctCol] = prev => { const o = num_(prev && prev[cfg.tobPctCol - 1]); return o > 0 && o < 0.05 ? n(tx.tobPct) / 100 : n(tx.tobPct); };
+      return appendRow(cfg.sheet, C.date, vals);
+    }
+    if (ty === 'deposit' || ty === 'withdrawal') {
+      if (!map.dep) throw new Error('Geen tabblad met stortingen gevonden.');
+      const h = (await getValues([map.dep]))[0][0] || [];
+      const a = n(tx.amount) * (ty === 'withdrawal' ? -1 : 1);
+      return appendRow(map.dep, col(h, /^(date|datum)$/), { [col(h, /^(date|datum)$/)]: dateF, [col(h, /amount|bedrag/)]: a, [col(h, /broker/)]: tx.broker });
+    }
+    if (ty === 'dividend') {
+      if (!map.div) throw new Error('Geen tabblad met dividenden gevonden.');
+      const h = (await getValues([map.div]))[0][0] || [];
+      const gross = n(tx.amount) || n(tx.qty) * n(tx.price), rv = n(tx.rv) || 0;
+      const v = {};
+      v[col(h, /^(date|datum)$/)] = dateF;
+      v[col(h, /netto|net$/)] = Math.round((gross - rv) * 100) / 100;
+      v[col(h, /gross|bruto/)] = gross;
+      if (col(h, /^delta$/)) v[col(h, /^delta$/)] = Math.round(rv * 100) / 100;
+      if (col(h, /^type$/)) v[col(h, /^type$/)] = 'Dividend';
+      v[col(h, /^(stock|aandeel|name|naam)$/)] = tx.name || tx.ticker;
+      delete v[0];
+      return appendRow(map.div, col(h, /^(date|datum)$/), v);
+    }
+    throw new Error('Onbekend type.');
+  }
+};
+
+/* Nieuwe rij onder de laatste rij met een datum. Neemt formules en opmaak van de rij erboven over
+   en schrijft nooit over een cel met een formule. */
+async function appendRow(title, dateCol, vals) {
+  const info = await sheetList();
+  const sh = info.sheets.find(s => s.title === title);
+  if (!sh) throw new Error('Tabblad "' + title + '" niet gevonden.');
+  const [rows, forms] = await Promise.all([getValues([title]).then(x => x[0]), getValues([title], 'FORMULA').then(x => x[0])]);
+  let last = 0;
+  rows.forEach((r, i) => { if (cellDate(r[dateCol - 1])) last = i + 1; });
+  const target = (last || Math.max(1, rows.length)) + 1;
+  const width = Math.max((rows[0] || []).length, ...Object.keys(vals).map(Number));
+  const prevF = last ? (forms[last - 1] || []) : [];
+  const isF = c => typeof prevF[c - 1] === 'string' && prevF[c - 1].charAt(0) === '=';
+  const reqs = [];
+  if (last) reqs.push({ insertDimension: { range: { sheetId: sh.id, dimension: 'ROWS', startIndex: target - 1, endIndex: target }, inheritFromBefore: true } });
+  if (last) reqs.push({ copyPaste: { source: { sheetId: sh.id, startRowIndex: last - 1, endRowIndex: last, startColumnIndex: 0, endColumnIndex: width },
+    destination: { sheetId: sh.id, startRowIndex: target - 1, endRowIndex: target, startColumnIndex: 0, endColumnIndex: width }, pasteType: 'PASTE_NORMAL' } });
+  if (reqs.length) await gfetch(API + sid() + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: reqs }) });
+  const row = [];
+  for (let c = 1; c <= width; c++) {
+    if (isF(c)) row.push(null);
+    else if (typeof vals[c] === 'function') row.push(vals[c](last ? rows[last - 1] : null));
+    else row.push(vals[c] !== undefined ? vals[c] : '');
+  }
+  await gfetch(API + sid() + '/values/' + encodeURIComponent(q(title) + '!A' + target) + '?valueInputOption=USER_ENTERED', {
+    method: 'PUT', body: JSON.stringify({ values: [row] })
+  });
+  return { row: target };
+}
+
+async function formulaCols(cfg) {
+  const f = (await getValues([cfg.sheet], 'FORMULA'))[0] || [];
+  for (let i = f.length - 1; i >= cfg.headerRow; i--) {
+    const r = f[i] || [];
+    if (r.filter(x => x !== '' && x != null).length < 3) continue;
+    const o = {};
+    r.forEach((v, c) => { if (typeof v === 'string' && v.charAt(0) === '=') o[c + 1] = true; });
+    return o;
+  }
+  return {};
+}
+
+function sig(txs) { return txs.length + ':' + txs.filter(t => t.type === 'buy' || t.type === 'sell').map(t => t.key + t.ticker + t.qty).join('').length; }
+
+/* Waarde-evolutie opbouwen uit transacties + historische slotkoersen (zelfde logica als vroeger). */
+async function rebuildHistory() {
+  const { cfg, txs } = await readAll();
+  const trades = txs.filter(t => t.type === 'buy' || t.type === 'sell');
+  if (!trades.length) return false;
+  const meta = ls.get('meta', {});
+  const tickers = uniq_(trades.map(t => t.ticker));
+  const ysym = {};
+  tickers.forEach(t => { ysym[t] = yahooSymbol_(t, meta); });
+  const start = trades[0].date;
+  const data = await fetchHist(tickers.map(t => ysym[t]), start);
+  const instCur = {}, last = ls.get('lastQuotes', {});
+  tickers.forEach(t => { const d = data[ysym[t]]; if (d) { instCur[t] = d.currency; last[t] = { p: d.price, c: d.currency }; } else if (last[t]) instCur[t] = last[t].c; });
+  ls.set('lastQuotes', last);
+  const curs = uniq_(txs.map(t => t.currency).concat(tickers.map(t => instCur[t])).filter(c => c && c !== 'EUR'));
+  const fxd = await fetchHist(curs.map(c => 'EUR' + c + '=X'), start);
+  const fxSeries = {};
+  curs.forEach(c => { const d = fxd['EUR' + c + '=X']; if (d) fxSeries[c] = d.closes; });
+  prep(txs, cfg, fxSeries, instCur, null, null);
+
+  const atOrBefore = (s, k) => { if (!s) return 0; let v = 0; Object.keys(s).sort().forEach(x => { if (x <= k) v = s[x]; }); return v; };
+  const photo = {};
+  tickers.forEach(t => {
+    const close = atOrBefore((data[ysym[t]] || {}).closes, PHOTO_DAY);
+    if (!close) return;
+    const cur = instCur[t] || 'EUR', f = cur === 'EUR' ? 1 : atOrBefore(fxSeries[cur], PHOTO_DAY);
+    if (f) photo[t] = Math.round(close / f * 10000) / 10000;
+  });
+
+  const days = [], today = new Date(), recent = new Date(today.getTime() - 400 * 864e5);
+  for (let d = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12); d <= today; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12)) {
+    const wd = d.getDay();
+    if (wd === 0 || wd === 6) continue;
+    if (d < recent && wd !== 5) continue;
+    days.push(key_(d));
+  }
+  const allKeys = uniq_([].concat.apply([], tickers.map(t => Object.keys((data[ysym[t]] || {}).closes || {})))
+    .concat([].concat.apply([], curs.map(c => Object.keys(fxSeries[c] || {})))).concat(days).concat(trades.map(t => t.key))).sort();
+  const daySet = {};
+  days.forEach(k => { daySet[k] = true; });
+  const brokers = uniq_(trades.map(t => t.broker));
+  const scopeNames = ['ALL'].concat(brokers);
+  const state = {};
+  scopeNames.forEach(s => { state[s] = { hold: {}, i: 0, txs: s === 'ALL' ? trades : trades.filter(t => t.broker === s) }; });
+  const lastClose = {}, lastFx = {}, scopes = {};
+  allKeys.forEach(k => {
+    tickers.forEach(t => { const c = ((data[ysym[t]] || {}).closes || {})[k]; if (c) lastClose[t] = c; });
+    curs.forEach(c => { const f = (fxSeries[c] || {})[k]; if (f) lastFx[c] = f; });
+    scopeNames.forEach(s => {
+      const st = state[s];
+      while (st.i < st.txs.length && st.txs[st.i].key <= k) {
+        const t = st.txs[st.i++];
+        const h = st.hold[t.ticker] || (st.hold[t.ticker] = { qty: 0, cost: 0 });
+        if (!lastClose[t.ticker]) lastClose[t.ticker] = t.price;
+        applyTrade_(h, t, null);
+      }
+      if (!daySet[k]) return;
+      let v = 0, inv = 0;
+      Object.keys(st.hold).forEach(t => {
+        const h = st.hold[t];
+        if (h.qty <= 0) return;
+        const cur = instCur[t] || 'EUR', r = cur === 'EUR' ? 1 : (lastFx[cur] ? 1 / lastFx[cur] : 1);
+        v += h.qty * (lastClose[t] || 0) * r;
+        inv += h.cost;
+      });
+      if (v > 0 || inv > 0) (scopes[s] || (scopes[s] = [])).push([k, Math.round(v * 100) / 100, Math.round(inv * 100) / 100]);
+    });
+  });
+  const now = new Date();
+  ls.set('hist', { scopes, fx: fxSeries, photo, sig: sig(txs), updated: key_(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') });
+  return true;
+}

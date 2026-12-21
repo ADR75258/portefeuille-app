@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="theme-color" content="#0f2a4a">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#14202e;--mut:#6b7686;--line:#e4e8ee;--acc:#1d5fd1;--acc2:#e8f0fe;--pos:#0f8a57;--neg:#d0383b;--hero:#0f2a4a;--heroInk:#fff;--chip:#eef1f5}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--ink:#e6edf3;--mut:#8b96a5;--line:#262d36;--acc:#5b9bff;--acc2:#1b2a44;--pos:#3fcf8e;--neg:#ff6b6b;--hero:#13243d;--chip:#1f262f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}
+.top{position:sticky;top:0;z-index:5;background:var(--hero);color:var(--heroInk);padding:12px 16px 10px}
+.top-r{display:flex;align-items:center;justify-content:space-between}
+.top h1{font-size:17px;font-weight:600;margin:0}
+.ib{background:none;border:0;color:inherit;padding:6px;border-radius:8px;cursor:pointer;display:inline-flex}
+.ib svg{width:22px;height:22px}
+.seg{display:flex;gap:4px;margin-top:10px;background:rgba(255,255,255,.12);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:none;color:inherit;padding:7px 0;border-radius:8px;font-size:14px;cursor:pointer;opacity:.8}
+.seg button.on{background:#fff;color:#0f2a4a;opacity:1;font-weight:600}
+.bar{height:3px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:50% 100%;animation:ld 1s linear infinite;position:fixed;top:0;left:0;right:0;z-index:20}
+@keyframes ld{from{background-position:-50% 0}to{background-position:150% 0}}
+main{padding:12px 12px 96px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.hero{background:var(--hero);color:var(--heroInk);border:0;margin:-12px -12px 12px;border-radius:0 0 18px 18px;padding:6px 18px 18px}
+.hero .lbl{opacity:.75;font-size:13px}
+.hero .big{font-size:32px;font-weight:700;letter-spacing:-.5px;margin:2px 0}
+.hero .pos{color:#5ee0a4}.hero .neg{color:#ff8f8f}
+.hero .sub{font-size:14px}
+.hero{padding:0 16px 10px!important}
+.hero .lbl{font-size:12px}
+.hero .big{font-size:25px;margin:0;line-height:1.2}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.15)}
+.hi{line-height:1.25}
+.hi>span{display:flex;align-items:center;gap:3px;color:#fff;font-size:11px;opacity:.85}
+.hi>b{display:block;font-size:13.5px;font-weight:600;color:#5ee0a4}
+.hi>b.neg{color:#ff8f8f}
+.hi.full{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-top:3px;padding-top:5px;border-top:1px solid rgba(255,255,255,.15)}
+.hi.full>span{font-size:12px}
+.hi.full>b{font-size:15px}
+.info{border:0;background:none;padding:1px;margin:0;cursor:pointer;color:#fff;opacity:.7;display:inline-flex;width:16px;height:16px}
+.info::before{content:"i";display:flex;align-items:center;justify-content:center;width:12px;height:12px;border:1.2px solid currentColor;border-radius:50%;font:600 8.5px/1 Georgia,serif;font-style:italic}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:0;background:var(--chip);padding:6px 11px;border-radius:999px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--acc);color:#fff}
+#rangeChips .chip,#pRange .chip{padding:6px 8px;font-size:12.5px}
+#rangeChips,#pRange{flex-wrap:nowrap;gap:4px}
+.ch-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.ch-h b{font-size:15px}
+.cv{position:relative;height:220px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi span{display:block;color:var(--mut);font-size:12px}
+.kpi b{font-size:16px;font-weight:600}
+.warn{border-color:#e8b931;background:color-mix(in srgb,#e8b931 10%,var(--card));font-size:13px}
+.warn ul{margin:4px 0 0;padding-left:18px}
+.list{display:flex;flex-direction:column}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%;cursor:pointer}
+.row:last-child{border-bottom:0}
+.row .n{font-weight:600;font-size:15px;line-height:1.25}
+.row .s{color:var(--mut);font-size:12.5px}
+.row .r{text-align:right;white-space:nowrap}
+.row .v{font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px;flex:none}
+.sect-h{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 10px}
+.sect-h h2{font-size:17px;margin:0}
+select.sm{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 8px;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mut);cursor:pointer;padding:4px 0}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--acc)}
+nav .plus span.pl{background:var(--acc);color:#fff;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;margin-top:-6px}
+.fld{display:block;margin-bottom:12px}
+.fld>span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.fld input,.fld select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;font-size:16px}
+.fld input:focus,.fld select:focus{outline:2px solid var(--acc);border-color:transparent}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-weight:600;cursor:pointer;width:100%;font-size:16px}
+.btn.p{background:var(--acc);color:#fff}
+.btn.s{background:var(--chip);margin-top:8px}
+.btn:disabled{opacity:.6}
+.err{color:var(--neg);font-size:13px;min-height:18px}
+.sum{background:var(--acc2);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv span{color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14202e;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;max-width:90vw;text-align:center}
+.lock{position:fixed;inset:0;background:var(--hero);color:#fff;display:flex;align-items:center;justify-content:center;z-index:50}
+.lock-in{width:100%;max-width:320px;text-align:center;padding:20px}
+.lock h2{font-size:18px;font-weight:600;margin:14px 0 18px}
+.dots{display:flex;justify-content:center;gap:12px;height:16px;margin-bottom:8px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.7)}
+.dots i.on{background:#fff;border-color:#fff}
+.lock .err{color:#ff9a9a;margin:8px 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.pad button{height:66px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:26px;cursor:pointer;width:66px;justify-self:center}
+.pad button.ok{font-size:16px;font-weight:600;background:#fff;color:#0f2a4a}
+.pad button.x{background:none;font-size:18px}
+.lnk{background:none;border:0;color:rgba(255,255,255,.8);margin-top:18px;cursor:pointer;text-decoration:underline}
+.maprow{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;align-items:center;margin-bottom:8px;font-size:14px}
+.maprow select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px;width:100%}
+.req{color:var(--neg)}
+.empty{color:var(--mut);text-align:center;padding:26px 10px;font-size:14px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-bottom:10px}
+.chk input{width:20px;height:20px;margin-top:1px}
+h3{font-size:15px;margin:0 0 10px}
+.hint{font-size:12.5px;color:var(--mut);margin:-4px 0 10px}
+</style>
+</head>
+<body>
+<div id="bar" class="bar" hidden></div>
+
+<!-- Vergrendelscherm -->
+<div id="lock" class="lock" hidden>
+  <div class="lock-in">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
+    <h2 id="lockTitle">Voer je pincode in</h2>
+    <div id="dots" class="dots"></div>
+    <div id="lockErr" class="err"></div>
+    <div id="pad" class="pad"></div>
+    <button id="lockCancel" class="lnk" hidden>Annuleren</button>
+  </div>
+</div>
+
+<!-- Verbinden met Google -->
+<div id="connect" class="lock" hidden>
+  <div class="lock-in" style="max-width:340px;padding:0 20px">
+    <svg width="52" height="52" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f2a4a" stroke="rgba(255,255,255,.25)"/><path d="M12 44 L24 34 L32 39 L50 20" fill="none" stroke="#5ee0a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 20 H50 V29" fill="none" stroke="#5ee0a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2>Portefeuille</h2>
+    <p style="opacity:.85;font-size:14px;line-height:1.5;margin:0 0 14px">Plak de link van je Google Sheet en meld je aan met je Google-account. Je gegevens blijven in je sheet; de app bewaart enkel instellingen op deze telefoon.</p>
+    <input id="cnUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." style="width:100%;padding:12px;border-radius:10px;border:0;font-size:14px;margin-bottom:10px">
+    <button id="cnGo" class="btn p" style="width:100%">Aanmelden met Google</button>
+    <div id="cnErr" class="err" style="margin-top:10px"></div>
+  </div>
+</div>
+<button id="apkUpd" hidden style="position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;border:0;border-radius:12px;padding:12px;background:#1d5fd1;color:#fff;font-size:14px;font-weight:600">Nieuwe versie van de app beschikbaar · tik om te installeren</button>
+
+<!-- Koppeling met de sheet --><div id="setup" hidden>
+  <div class="top"><div class="top-r"><h1>Koppel je sheet</h1></div></div>
+  <main>
+    <div class="card">
+      <h3>1. Waar staan je transacties?</h3>
+      <label class="fld"><span>Tabblad</span><select id="suSheet"></select></label>
+      <label class="fld"><span>Rijnummer met de kolomkoppen</span><input id="suRow" type="number" min="1" value="1"></label>
+      <button id="suLoad" class="btn s">Kolommen laden</button>
+    </div>
+    <div class="card" id="suMap" hidden>
+      <h3>2. Welke kolom is wat?</h3>
+      <p class="hint">Velden met <span class="req">*</span> zijn verplicht. Laat de rest op "geen" als je die kolom niet hebt.</p>
+      <div id="suFields"></div>
+    </div>
+    <div class="card" id="suTypes" hidden>
+      <h3>3. Wat betekenen de types in je sheet?</h3>
+      <div id="suTypeRows"></div>
+    </div>
+    <div class="card" id="suOpts" hidden>
+      <h3>4. Details</h3>
+      <label class="fld"><span>Hoe noteer je de wisselkoers?</span>
+        <select id="suFx"><option value="foreignPerEur">1 EUR = x USD (bv. 1,08)</option><option value="eurPerForeign">1 USD = x EUR (bv. 0,92)</option></select></label>
+      <label class="chk"><input type="checkbox" id="suCostEur" checked><span>Kosten, TOB en roerende voorheffing staan altijd in EUR</span></label>
+      <label class="chk"><input type="checkbox" id="suDivGross" checked><span>Dividendbedragen zijn bruto (de roerende voorheffing wordt er nog afgetrokken)</span></label>
+    </div>
+    <div id="suErr" class="err"></div>
+    <button id="suSave" class="btn p" hidden>Opslaan</button>
+    <button id="suCancel" class="btn s" hidden>Annuleren</button>
+  </main>
+</div>
+
+<!-- App -->
+<div id="app" hidden>
+  <div class="top">
+    <div class="top-r">
+      <h1>Portefeuille</h1>
+      <div>
+        <button class="ib" id="btnRefresh" aria-label="Vernieuwen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11A8 8 0 1 0 18 17"/><path d="M20 4v7h-7"/></svg></button>
+        <button class="ib" id="btnSettings" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+    </div>
+    <div class="seg" id="scopeSeg"></div>
+  </div>
+
+  <main>
+    <!-- Overzicht -->
+    <section id="tab-ov">
+      <div class="card hero">
+        <div class="lbl">Totale waarde</div>
+        <div class="big" id="ovValue">–</div>
+        <div class="hgrid" id="heroGrid">
+          <div class="hi"><span>Geïnvesteerd<button class="info" data-def="inv" aria-label="Uitleg geïnvesteerd"></button></span><b id="ovInv">–</b></div>
+          <div class="hi"><span>Vandaag<button class="info" data-def="day" aria-label="Uitleg vandaag"></button></span><b id="ovDay">–</b></div>
+          <div class="hi"><span>Niet-gerealiseerd<button class="info" data-def="unreal" aria-label="Uitleg niet-gerealiseerd"></button></span><b id="ovUnreal">–</b></div>
+          <div class="hi"><span>Dividenden (netto)<button class="info" data-def="div" aria-label="Uitleg dividenden"></button></span><b id="ovDiv">–</b></div>
+          <div class="hi"><span>Gerealiseerde W/V<button class="info" data-def="real" aria-label="Uitleg gerealiseerde winst"></button></span><b id="ovReal">–</b></div>
+          <div class="hi"><span>Rendement per jaar<button class="info" data-def="xirr" aria-label="Uitleg rendement per jaar"></button></span><b id="ovXirr">–</b></div>
+          <div class="hi full"><span>Totaal resultaat<button class="info" data-def="total" aria-label="Uitleg totaal resultaat"></button></span><b id="ovTotal">–</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch-h"><b>Evolutie</b><span id="chChange" style="font-size:13px"></span></div>
+        <div class="cv"><canvas id="chart"></canvas><div id="chEmpty" class="empty" hidden style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"></div></div>
+        <div class="chips" id="rangeChips" style="margin-top:10px;justify-content:space-between"></div>
+        <div style="display:flex;gap:14px;font-size:12px;margin-top:8px" class="mut"><span><span class="dot" style="background:var(--acc)"></span>Waarde</span><span><span class="dot" style="background:var(--mut)"></span>Geïnvesteerd</span></div>
+      </div>
+      <div class="sect-h"><h2 id="posTitle">Posities</h2>
+        <select class="sm" id="posSort"><option value="value">Waarde</option><option value="plPct">W/V %</option><option value="pl">W/V €</option><option value="chg">Vandaag</option><option value="name">Naam</option></select></div>
+      <div class="card"><div class="list" id="posList"></div></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card warn" id="warn" hidden style="margin-top:12px"></div>
+    </section>
+
+    <!-- Verdeling -->
+    <section id="tab-al" hidden>
+      <div class="sect-h"><h2>Verdeling</h2></div>
+      <div class="chips" id="alChips" style="margin-bottom:12px"></div>
+      <div class="card"><div class="cv" style="height:230px"><canvas id="alChart"></canvas></div></div>
+      <div class="card"><div class="list" id="alList"></div></div>
+    </section>
+
+    <!-- Verkocht -->
+    <section id="tab-cl" hidden>
+      <div class="sect-h"><h2>Verkochte transacties</h2>
+        <div style="display:flex;gap:6px"><select class="sm" id="clYear"></select><select class="sm" id="clMonth"></select></div></div>
+      <div class="kpis" id="clKpis" style="margin-bottom:12px"></div>
+      <div class="card"><div class="list" id="clList"></div></div>
+    </section>
+
+    <!-- Dividenden -->
+    <section id="tab-dv" hidden>
+      <div class="sect-h"><h2>Dividenden</h2>
+        <div style="display:flex;gap:6px"><select class="sm" id="dvYear"></select><select class="sm" id="dvMonth"></select></div></div>
+      <div class="kpis" id="dvKpis" style="margin-bottom:12px"></div>
+      <div class="sect-h"><h2 style="font-size:15px">Waar komen ze vandaan?</h2></div>
+      <div class="card"><div class="cv" style="height:210px"><canvas id="dvChart"></canvas></div><div class="list" id="dvSrc" style="margin-top:8px"></div></div>
+      <div class="sect-h"><h2 style="font-size:15px">Ontvangen uitkeringen</h2></div>
+      <div class="card"><div class="list" id="dvList"></div></div>
+    </section>
+
+    <!-- Meerwaardetaks -->
+    <section id="tab-tx" hidden>
+      <div class="sect-h"><h2>Meerwaardetaks</h2><select class="sm" id="txYear"></select></div>
+      <div class="card hero" style="margin:0 0 12px;border-radius:14px;padding:16px 18px" id="txHero"></div>
+      <div class="kpis" id="txKpis" style="margin-bottom:12px"></div>
+      <div class="card" id="txLatent"></div>
+      <div class="sect-h"><h2 style="font-size:15px">Belastbare verkopen</h2></div>
+      <div class="card"><div class="list" id="txList"></div></div>
+      <div class="card" id="txSet"></div>
+      <div class="hint" style="margin:0 4px 12px">Schatting volgens de regels van FOD Financiën: 10% op gerealiseerde meerwaarden vanaf 1/1/2026, zonder aftrek van kosten of taksen. Voor aandelen gekocht vóór 2026 telt de koers op 31/12/2025 (tot eind 2030 mag je de hogere echte aankoopprijs gebruiken, maar een historisch verlies wordt dan 0). Minderwaarden van hetzelfde jaar worden verrekend. Bij gedeeltelijke verkoop gaat de app uit van FIFO. Bolero en Saxo houden niets in: je geeft de meerwaarden zelf aan. Dit is geen belastingadvies: controleer je aangifte.</div>
+    </section>
+
+    <!-- Toevoegen -->
+    <section id="tab-add" hidden>
+      <div class="sect-h"><h2>Transactie toevoegen</h2></div>
+      <div class="chips" id="addTypes" style="margin-bottom:12px"></div>
+      <div class="card">
+        <div id="addFields"></div>
+        <div class="sum" id="addSum" hidden></div>
+        <div class="err" id="addErr"></div>
+        <button class="btn p" id="addSave">Toevoegen aan sheet</button>
+      </div>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-tab="ov" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Overzicht</button>
+    <button data-tab="al"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9h9"/><path d="M21 12a9 9 0 1 1-9-9"/></svg>Verdeling</button>
+    <button data-tab="add" class="plus"><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="width:20px;height:20px"><path d="M12 5v14M5 12h14"/></svg></span>Nieuw</button>
+    <button data-tab="cl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17L17 7"/></svg>Verkocht</button>
+    <button data-tab="dv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 0 0-3-1.5c-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 0 1-3-1.5M12 6.5v11"/></svg>Dividend</button>
+    <button data-tab="tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r=".8"/><circle cx="14.5" cy="16.5" r=".8"/></svg>Taks</button>
+  </nav>
+</div>
+
+<div id="modal" class="modal" hidden><div class="sheet" id="sheetBody"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="chart.umd.min.js"></script>
+<script>
+var S = { token: null, data: null, scope: 'ALL', range: '1J', tab: 'ov', al: 'broker', addType: 'buy', charts: {}, setup: null };
+try { S.token = sessionStorage.getItem('pf_tok'); } catch (e) {}
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var nf2 = new Intl.NumberFormat('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var nf4 = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 4 });
+function eur(v) { return '€\u00a0' + nf2.format(v || 0); }
+function eurS(v) { return (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + '€\u00a0' + nf2.format(Math.abs(v || 0)); }
+function pct(v) { return v == null || isNaN(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + nf2.format(Math.abs(v * 100)) + '%'; }
+function cls(v) { return v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : ''; }
+function dfmt(k) { var p = String(k).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : k; }
+function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function saveTok() { try { S.token ? sessionStorage.setItem('pf_tok', S.token) : sessionStorage.removeItem('pf_tok'); } catch (e) {} }
+function msg(e) { return String((e && e.message) || e).replace(/^(Error|Exception):\s*/, ''); }
+
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (res, rej) {
+    var r = google.script.run.withSuccessHandler(res).withFailureHandler(function (e) {
+      var m = msg(e);
+      if (m.indexOf('SESSION') > -1) { S.token = null; saveTok(); showLock('enter'); rej(new Error('Sessie verlopen, log opnieuw in.')); }
+      else rej(new Error(m));
+    });
+    r[fn].apply(r, args);
+  });
+}
+var busyN = 0;
+function busy(on) { busyN += on ? 1 : -1; $('bar').hidden = busyN <= 0; }
+var toastT;
+function toast(t, ms) { var el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, ms || 3200); }
+
+/* ---------------- Pincode ---------------- */
+var pinBuf = '', lockMode = 'enter', firstPin = '';
+var LOCK_T = { enter: 'Voer je pincode in', 'new': 'Kies een pincode (4–8 cijfers)', confirm: 'Bevestig je pincode', change: 'Kies een nieuwe pincode', confirm2: 'Bevestig je nieuwe pincode' };
+function showLock(mode) {
+  lockMode = mode; pinBuf = '';
+  $('lock').hidden = false;
+  $('lockTitle').textContent = LOCK_T[mode];
+  $('lockErr').textContent = '';
+  $('lockCancel').hidden = !(mode === 'change' || mode === 'confirm2');
+  drawDots();
+}
+function drawDots() {
+  var n = Math.max(4, pinBuf.length), h = '';
+  for (var i = 0; i < n; i++) h += '<i class="' + (i < pinBuf.length ? 'on' : '') + '"></i>';
+  $('dots').innerHTML = h;
+}
+(function buildPad() {
+  var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
+  $('pad').innerHTML = keys.map(function (k) {
+    if (k === 'del') return '<button class="x" data-k="del" aria-label="Wissen">&#9003;</button>';
+    if (k === 'ok') return '<button class="ok" data-k="ok">OK</button>';
+    return '<button data-k="' + k + '">' + k + '</button>';
+  }).join('');
+  $('pad').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var k = b.getAttribute('data-k');
+    if (k === 'del') pinBuf = pinBuf.slice(0, -1);
+    else if (k === 'ok') return pinOk();
+    else if (pinBuf.length < 8) pinBuf += k;
+    $('lockErr').textContent = '';
+    drawDots();
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('lock').hidden) return;
+    if (/^\d$/.test(e.key) && pinBuf.length < 8) { pinBuf += e.key; drawDots(); }
+    else if (e.key === 'Backspace') { pinBuf = pinBuf.slice(0, -1); drawDots(); }
+    else if (e.key === 'Enter') pinOk();
+  });
+  $('lockCancel').onclick = function () { $('lock').hidden = true; };
+})();
+
+function pinOk() {
+  if (pinBuf.length < 4) { $('lockErr').textContent = 'Minstens 4 cijfers.'; return; }
+  var p = pinBuf;
+  if (lockMode === 'new' || lockMode === 'change') { firstPin = p; showLock(lockMode === 'new' ? 'confirm' : 'confirm2'); return; }
+  if ((lockMode === 'confirm' || lockMode === 'confirm2') && p !== firstPin) {
+    var back = lockMode === 'confirm' ? 'new' : 'change';
+    showLock(back); $('lockErr').textContent = 'De pincodes komen niet overeen.'; return;
+  }
+  busy(true);
+  var pr = lockMode === 'enter' ? call('login', p) : call('setPin', p, S.token);
+  var wasChange = lockMode === 'confirm2';
+  pr.then(function (tok) {
+    S.token = tok; saveTok(); $('lock').hidden = true;
+    if (wasChange) { toast('Pincode gewijzigd.'); return; }
+    start();
+  }).catch(function (e) { pinBuf = ''; drawDots(); $('lockErr').textContent = msg(e); })
+    .then(function () { busy(false); });
+}
+
+/* ---------------- Start ---------------- */
+function start() {
+  busy(true);
+  call('getStatus').then(function (st) {
+    if (!st.connected) return showConnect();
+    if (!st.hasPin) return showLock('new');
+    if (!S.token) return showLock('enter');
+    load();
+  }).catch(function (e) { toast(msg(e)); }).then(function () { busy(false); });
+}
+function showConnect() {
+  $('app').hidden = true; $('setup').hidden = true; $('connect').hidden = false;
+}
+$('cnGo').onclick = function () {
+  var b = this; b.disabled = true; $('cnErr').textContent = ''; busy(true);
+  call('connect', $('cnUrl').value).then(function (title) {
+    $('connect').hidden = true; toast('Verbonden met "' + title + '".'); S.histTried = false; start();
+  }).catch(function (e) { $('cnErr').textContent = msg(e); }).then(function () { b.disabled = false; busy(false); });
+};
+
+function showApp() { $('setup').hidden = true; $('app').hidden = false; }
+
+function load(quiet) {
+  showApp();
+  busy(true);
+  return call('getDashboard', S.token).then(function (d) {
+    S.data = d;
+    if (!d.scopes[S.scope]) S.scope = 'ALL';
+    render();
+    if ((d.histStale || !d.historyUpdated) && !S.histTried && d.tickers.length) { S.histTried = true; rebuild(!!d.historyUpdated); }
+  }).catch(function (e) {
+    var m = msg(e);
+    if (m.indexOf('NOCONNECT') > -1) showConnect();
+    else if (m.indexOf('NOCONFIG') > -1) openSetup();
+    else if (m.indexOf('Sessie') < 0) toast(m, 6000);
+  }).then(function () { busy(false); });
+}
+
+function rebuild(quiet) {
+  if (!quiet) toast('De grafiek wordt opgebouwd uit je transacties. Dit kan een halve minuut duren.', 5000);
+  busy(true);
+  return call('refreshHistory', S.token).then(function (ok) {
+    if (!ok) toast('Grafiek kon niet worden opgebouwd (bezig of geen transacties).');
+    return load(true);
+  }).catch(function (e) { toast(msg(e)); }).then(function () { busy(false); });
+}
+
+/* ---------------- Render ---------------- */
+function scopeLabel(s) { return s === 'ALL' ? 'Totaal' : s; }
+function render() {
+  var d = S.data;
+  $('scopeSeg').innerHTML = ['ALL'].concat(d.brokers).map(function (s) {
+    return '<button data-s="' + esc(s) + '" class="' + (s === S.scope ? 'on' : '') + '">' + esc(scopeLabel(s)) + '</button>';
+  }).join('');
+  $('scopeSeg').hidden = d.brokers.length < 2;
+  var sc = d.scopes[S.scope];
+  renderOverview(sc); renderPositions(sc); renderAlloc(sc); renderClosed(sc); renderDividends(sc); renderTax(); renderAdd();
+}
+function nameOf(tk) { return (S.data.names && S.data.names[tk]) || tk; }
+var MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+function fillPeriod(ySel, mSel, keys) {
+  var yv = ySel.value, mv = mSel.value;
+  var yrs = []; keys.forEach(function (k) { var y = k.slice(0, 4); if (yrs.indexOf(y) < 0) yrs.push(y); });
+  yrs.sort().reverse();
+  ySel.innerHTML = '<option value="">Alle jaren</option>' + yrs.map(function (y) { return '<option>' + y + '</option>'; }).join('');
+  mSel.innerHTML = '<option value="">Alle maanden</option>' + MONTHS.map(function (m, i) { var v = (i < 9 ? '0' : '') + (i + 1); return '<option value="' + v + '">' + m + '</option>'; }).join('');
+  if (yrs.indexOf(yv) > -1) ySel.value = yv;
+  mSel.value = mv || '';
+}
+function inPeriod(k, y, m) { return (!y || k.slice(0, 4) === y) && (!m || k.slice(5, 7) === m); }
+$('scopeSeg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  S.scope = b.getAttribute('data-s'); render();
+});
+
+function renderOverview(sc) {
+  var t = sc.totals;
+  $('ovValue').textContent = eur(t.value);
+  $('ovUnreal').textContent = eurS(t.unreal) + ' (' + pct(t.unrealPct) + ')';
+  $('ovUnreal').className = t.unreal < 0 ? 'neg' : '';
+  $('ovDay').textContent = t.dayPct == null ? '–' : eurS(t.dayChg) + ' (' + pct(t.dayPct) + ')';
+  $('ovDay').className = t.dayChg < 0 ? 'neg' : '';
+  $('ovReal').textContent = eurS(t.realized);
+  $('ovReal').className = t.realized < 0 ? 'neg' : '';
+  $('ovDiv').textContent = eur(t.dividends);
+  $('ovXirr').textContent = pct(t.xirr);
+  $('ovXirr').className = t.xirr < 0 ? 'neg' : '';
+  $('ovTotal').textContent = eurS(t.total);
+  $('ovTotal').className = t.total < 0 ? 'neg' : '';
+  var k = [];
+  $('ovInv').textContent = eur(t.deposits ? t.deposits - t.withdrawals : t.cost);
+  $('kpis').hidden = !k.length;
+  $('kpis').innerHTML = k.map(function (x) { return '<div class="kpi"><span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join('');
+  var w = S.data.warnings || [];
+  $('warn').hidden = !w.length;
+  $('warn').innerHTML = '<b>Let op</b><ul>' + w.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  $('rangeChips').innerHTML = ['1M', '3M', '6M', 'YTD', '1J', '3J', 'MAX'].map(function (r) {
+    return '<button class="chip ' + (r === S.range ? 'on' : '') + '" data-r="' + r + '">' + (r === 'MAX' ? 'Max' : r) + '</button>';
+  }).join('');
+  drawChart();
+}
+var DEFS = {
+  inv: ['Geïnvesteerd', 'Het totaal dat je naar je brokers hebt overgeschreven, min wat je eraf gehaald hebt. Komt uit je tabblad met stortingen (Total invested). Per broker zie je enkel de stortingen bij die broker.'],
+  day: ['Vandaag', 'Hoeveel de waarde van je portefeuille vandaag gestegen of gedaald is ten opzichte van de slotkoersen van gisteren.'],
+  unreal: ['Niet-gerealiseerd', 'De winst of het verlies op wat je nu nog bezit: huidige waarde min geïnvesteerd. Dit is winst "op papier": ze ligt pas vast als je verkoopt.'],
+  div: ['Dividenden (netto)', 'Alle dividenden die je ontvangen hebt, na aftrek van de roerende voorheffing.'],
+  real: ['Gerealiseerde W/V', 'De winst of het verlies op wat je al verkocht hebt: wat je netto ontving (na kosten en TOB) min wat je ervoor betaald had (gemiddelde aankoopprijs, inclusief kosten).'],
+  xirr: ['Rendement per jaar (XIRR)', 'Je gemiddelde rendement per jaar. Het houdt er rekening mee wanneer je geld in je beleggingen stak (aankopen) en wanneer je geld terugkreeg (verkopen en dividenden). Zo kun je het vergelijken met bv. een spaarrekening.'],
+  total: ['Totaal resultaat', 'Alles wat je beleggingen samen opgebracht hebben: niet-gerealiseerd + gerealiseerd + netto dividenden. Kosten en TOB zijn al afgetrokken; de meerwaardetaks niet.']
+};
+$('heroGrid').addEventListener('click', function (e) {
+  var b = e.target.closest('.info'); if (!b) return;
+  var d = DEFS[b.getAttribute('data-def')];
+  $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px">' + esc(d[0]) + '</h3><p style="margin:0 0 16px;line-height:1.55">' + esc(d[1]) + '</p><button class="btn s" id="mClose">Sluiten</button>';
+  openModal();
+  $('mClose').onclick = closeModal;
+});
+$('rangeChips').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  S.range = b.getAttribute('data-r');
+  Array.prototype.forEach.call($('rangeChips').children, function (c) { c.classList.toggle('on', c === b); });
+  drawChart();
+});
+
+function rangeStart(r, today) {
+  if (r === 'MAX') return null;
+  if (r === 'YTD') return today.slice(0, 4) + '-01-01';
+  var m = { '1M': 1, '3M': 3, '6M': 6, '1J': 12, '3J': 36 }[r];
+  var d = new Date(today + 'T12:00:00'); d.setMonth(d.getMonth() - m);
+  return d.toISOString().slice(0, 10);
+}
+
+function drawChart() {
+  var sc = S.data.scopes[S.scope], today = S.data.today;
+  var h = (S.data.history[S.scope] || []).slice();
+  if (sc.totals.value > 0) {
+    if (h.length && h[h.length - 1][0] >= today) h.pop();
+    h.push([today, sc.totals.value, sc.totals.cost]);
+  }
+  var from = rangeStart(S.range, today);
+  if (from) h = h.filter(function (r) { return r[0] >= from; });
+  var empty = h.length < 2;
+  $('chEmpty').hidden = !empty;
+  $('chEmpty').textContent = S.data.historyUpdated ? 'Geen gegevens voor deze periode.' : 'De grafiek wordt nog opgebouwd…';
+  $('chChange').innerHTML = '';
+  if (!empty) {
+    var a = h[0], b = h[h.length - 1];
+    var ch = (b[1] - b[2]) - (a[1] - a[2]);
+    $('chChange').innerHTML = '<span class="' + cls(ch) + '">' + eurS(ch) + '</span> <span class="mut">in periode</span>';
+  }
+  var acc = css('--acc'), mut = css('--mut'), line = css('--line');
+  var cfg = {
+    type: 'line',
+    data: {
+      labels: h.map(function (r) { return r[0]; }),
+      datasets: [
+        { data: h.map(function (r) { return r[1]; }), borderColor: acc, backgroundColor: acc + '22', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.2 },
+        { data: h.map(function (r) { return r[2]; }), borderColor: mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, stepped: true }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { title: function (i) { return dfmt(i[0].label); }, label: function (i) { return (i.datasetIndex ? ' Geïnvesteerd: ' : ' Waarde: ') + eur(i.raw); } } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: mut, maxTicksLimit: 4, maxRotation: 0, callback: function (v) { var k = this.getLabelForValue(v); return k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4); } } },
+        y: { grid: { color: line }, ticks: { color: mut, maxTicksLimit: 5, callback: function (v) { return '€' + (Math.abs(v) >= 1000 ? nf2.format(v / 1000).replace(/,00$/, '') + 'k' : v); } } }
+      }
+    }
+  };
+  if (S.charts.main) S.charts.main.destroy();
+  S.charts.main = new Chart($('chart'), cfg);
+}
+
+/* Posities */
+function renderPositions(sc) {
+  var key = $('posSort').value;
+  var list = sc.positions.slice().sort(function (a, b) {
+    if (key === 'name') return a.name.localeCompare(b.name);
+    return (b[key] || 0) - (a[key] || 0);
+  });
+  $('posTitle').textContent = 'Posities (' + list.length + ')';
+  $('posList').innerHTML = list.length ? list.map(function (p) {
+    var day = typeof p.chg === 'number' ? ' · vandaag <span class="' + cls(p.chg) + '">' + pct(p.chg / 100) + '</span>' : '';
+    return '<button class="row" data-t="' + esc(p.ticker) + '"><div><div class="n">' + esc(p.name) + '</div><div class="s">' +
+      esc(p.ticker) + ' · ' + nf4.format(p.qty) + ' st' + (S.scope === 'ALL' && S.data.brokers.length > 1 ? ' · ' + esc(p.brokers.join(', ')) : '') + day + '</div></div>' +
+      '<div class="r"><div class="v">' + eur(p.value) + '</div><div class="s ' + cls(p.pl) + '">' + eurS(p.pl) + ' · ' + pct(p.plPct) + '</div></div></button>';
+  }).join('') : '<div class="empty">Nog geen open posities.</div>';
+}
+$('posSort').onchange = function () { renderPositions(S.data.scopes[S.scope]); };
+$('posList').addEventListener('click', function (e) {
+  var b = e.target.closest('.row'); if (b) openPosition(b.getAttribute('data-t'));
+});
+
+var SECTORS = ['Breed / wereldwijd (ETF)', 'Technologie', 'Financiën', 'Gezondheidszorg', 'Consument cyclisch', 'Consument defensief', 'Industrie', 'Energie', 'Materialen', 'Nutsbedrijven', 'Vastgoed', 'Communicatie', 'Obligaties', 'Grondstoffen', 'Andere'];
+
+function openPosition(tk) {
+  var sc = S.data.scopes[S.scope];
+  var p = sc.positions.find(function (x) { return x.ticker === tk; }); if (!p) return;
+  var w = sc.totals.value ? p.value / sc.totals.value : 0;
+  var kv = function (a, b, c) { return '<div class="kv"><span>' + a + '</span><b class="' + (c || '') + '">' + b + '</b></div>'; };
+  var dl = function (id, arr) { return '<datalist id="' + id + '">' + arr.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'; };
+  $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px;margin-bottom:2px">' + esc(p.name) + '</h3><div class="mut" style="margin-bottom:6px">' + esc(p.ticker) + ' · ' + esc(p.brokers.join(', ')) + '</div>' +
+    '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:24px">' + (p.price ? nf2.format(p.price) + ' ' + esc(p.cur) : '–') + '</b><span id="pChg" style="font-size:14px"></span></div>' +
+    '<div class="cv" style="height:200px"><canvas id="pChart"></canvas><div id="pEmpty" class="empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">Koersen laden…</div></div>' +
+    '<div class="chips" id="pRange" style="margin:10px 0 6px;justify-content:space-between"></div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:12px" class="mut"><span><span class="dot" style="background:var(--acc)"></span>Koers</span><span><span class="dot" style="background:var(--mut)"></span>Jouw gem. aankoopkoers</span><span><span class="dot" style="background:var(--pos)"></span>Aankoop</span><span><span class="dot" style="background:var(--neg)"></span>Verkoop</span></div>' +
+    kv('Waarde', eur(p.value)) + kv('Winst / verlies', eurS(p.pl) + ' (' + pct(p.plPct) + ')', cls(p.pl)) +
+    kv('Aantal', nf4.format(p.qty)) + kv('Huidige koers', p.price ? nf2.format(p.price) + ' ' + esc(p.cur) : 'onbekend') +
+    kv('Gem. aankoopprijs incl. kosten', eur(p.cost / p.qty)) + kv('Aankoopwaarde', eur(p.cost)) +
+    (typeof p.chg === 'number' ? kv('Vandaag', pct(p.chg / 100), cls(p.chg)) : '') +
+    kv('Ontvangen dividend (netto)', eur(p.dividends)) + kv('Gewicht in portefeuille', pct(w).replace('+', '')) +
+    '<h3 style="margin-top:16px">Indeling</h3>' +
+    '<label class="fld"><span>Sector</span><input id="mSector" list="dlSec" value="' + esc(p.sector) + '" placeholder="Kies of typ"></label>' + dl('dlSec', SECTORS) +
+    photoField(tk, p.photo) +
+    '<label class="fld"><span>Yahoo-symbool voor de grafiek (enkel invullen als de grafiek fout is)</span><input id="mYahoo" value="' + esc(p.yahoo) + '" placeholder="bv. CW8.PA"></label>' +
+    '<button class="btn p" id="mSave">Opslaan</button><button class="btn s" id="mClose">Sluiten</button>';
+  openModal();
+  $('mClose').onclick = closeModal;
+  $('mSave').onclick = function () {
+    var btn = this; btn.disabled = true;
+    var yChanged = $('mYahoo').value.trim() !== (p.yahoo || '');
+    call('saveMeta', S.token, tk, { sector: $('mSector').value, yahoo: $('mYahoo').value, photo: $('mPhoto').value })
+      .then(function () { closeModal(); toast('Opgeslagen.'); return yChanged ? rebuild() : load(true); })
+      .catch(function (e) { toast(msg(e)); btn.disabled = false; });
+  };
+  S.pRange = S.pRange || '1J';
+  $('pRange').innerHTML = ['1M', '3M', '6M', 'YTD', '1J', '3J', 'MAX'].map(function (r) {
+    return '<button class="chip ' + (r === S.pRange ? 'on' : '') + '" data-r="' + r + '">' + (r === 'MAX' ? 'Max' : r) + '</button>';
+  }).join('');
+  $('pRange').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.pRange = b.getAttribute('data-r');
+    Array.prototype.forEach.call(this.children, function (c) { c.classList.toggle('on', c === b); });
+    drawPosChart(p);
+  };
+  S.pHist = null;
+  call('getPriceHistory', S.token, tk).then(function (h) {
+    if ($('modal').hidden) return;
+    S.pHist = h; drawPosChart(p);
+  }).catch(function (e) { $('pEmpty').textContent = 'Koersen niet beschikbaar.'; });
+}
+
+function photoField(tk, manual) {
+  var auto = (S.data.photoAuto || {})[tk];
+  return '<label class="fld"><span>Koers op 31/12/2025 in EUR (fotowaarde voor de meerwaardetaks)' + (auto ? ' – automatisch: ' + nf2.format(auto) : '') + '</span>' +
+    '<input id="mPhoto" type="text" inputmode="decimal" value="' + (manual ? esc(String(manual).replace('.', ',')) : '') + '" placeholder="' + (auto ? 'leeg = ' + nf2.format(auto) : 'bv. 520,40') + '"></label>';
+}
+
+function drawPosChart(p) {
+  var h = S.pHist; if (!h) return;
+  var pts = h.points.slice();
+  if (p.price && pts.length && pts[pts.length - 1][0] < S.data.today) pts.push([S.data.today, p.price]);
+  var from = rangeStart(S.pRange, S.data.today);
+  if (from) pts = pts.filter(function (r) { return r[0] >= from; });
+  $('pEmpty').hidden = pts.length > 1;
+  $('pEmpty').textContent = 'Geen koersen voor deze periode.';
+  if (pts.length > 1) {
+    var ch = pts[pts.length - 1][1] / pts[0][1] - 1;
+    $('pChg').innerHTML = '<span class="' + cls(ch) + '">' + pct(ch) + '</span> <span class="mut">in periode</span>';
+  }
+  var idx = {}; pts.forEach(function (r, i) { idx[r[0]] = i; });
+  var buys = pts.map(function () { return null; }), sells = buys.slice();
+  (p.trades || []).forEach(function (t) {
+    if (!pts.length || t[0] < pts[0][0]) return;
+    var i = idx[t[0]];
+    if (i === undefined) { for (var j = 0; j < pts.length; j++) { if (pts[j][0] >= t[0]) { i = j; break; } } }
+    if (i === undefined) return;
+    (t[1] === 'buy' ? buys : sells)[i] = t[2];
+  });
+  var acc = css('--acc'), mut = css('--mut');
+  if (S.charts.pos) S.charts.pos.destroy();
+  S.charts.pos = new Chart($('pChart'), {
+    type: 'line',
+    data: { labels: pts.map(function (r) { return r[0]; }), datasets: [
+      { data: pts.map(function (r) { return r[1]; }), borderColor: acc, backgroundColor: acc + '22', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.15 },
+      { data: pts.map(function () { return p.avgLocal || null; }), borderColor: mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false },
+      { data: buys, showLine: false, pointRadius: 5, pointBackgroundColor: css('--pos'), borderColor: '#fff', borderWidth: 1.5 },
+      { data: sells, showLine: false, pointRadius: 5, pointBackgroundColor: css('--neg'), borderColor: '#fff', borderWidth: 1.5 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { filter: function (i) { return i.raw != null; }, callbacks: { title: function (i) { return dfmt(i[0].label); },
+        label: function (i) { return [' Koers: ', ' Gem. aankoop: ', ' Aankoop: ', ' Verkoop: '][i.datasetIndex] + nf2.format(i.raw) + ' ' + (h.cur || p.cur); } } } },
+      scales: { x: { grid: { display: false }, ticks: { color: mut, maxTicksLimit: 4, maxRotation: 0, callback: function (v) { var k = this.getLabelForValue(v); return k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4); } } },
+        y: { grid: { color: css('--line') }, ticks: { color: mut, maxTicksLimit: 5 } } } }
+  });
+}
+function openModal() { $('modal').hidden = false; }
+function closeModal() { $('modal').hidden = true; }
+$('modal').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+
+/* Verdeling */
+var PAL = ['#1d5fd1', '#12a37a', '#f0a01c', '#d9465b', '#7a52cc', '#16a3c7', '#8c9a2a', '#e0703a', '#5b6b82', '#c04fa0'];
+function renderAlloc(sc) {
+  var opts = [['broker', 'Broker'], ['sector', 'Sector'], ['position', 'Positie']]
+    .filter(function (o) { return o[0] !== 'broker' || (S.scope === 'ALL' && S.data.brokers.length > 1); });
+  if (!opts.some(function (o) { return o[0] === S.al; })) S.al = opts[0][0];
+  $('alChips').innerHTML = opts.map(function (o) { return '<button class="chip ' + (o[0] === S.al ? 'on' : '') + '" data-a="' + o[0] + '">' + o[1] + '</button>'; }).join('');
+  var src = {};
+  if (S.al === 'position') sc.positions.forEach(function (p) { src[p.name] = p.value; });
+  else src = sc.alloc[S.al] || {};
+  var items = Object.keys(src).map(function (k) { return [k, src[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  var tot = items.reduce(function (s, x) { return s + x[1]; }, 0);
+  $('alList').innerHTML = items.length ? items.map(function (x, i) {
+    return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + PAL[i % PAL.length] + '"></span><span class="n" style="font-weight:500">' + esc(x[0]) + '</span></div><div class="r"><div class="v">' + pct(tot ? x[1] / tot : 0).replace('+', '') + '</div><div class="s">' + eur(x[1]) + '</div></div></div>';
+  }).join('') + (S.al === 'sector' ? '<div class="hint" style="margin:10px 0 0">De sector stel je in door op een positie te tikken.</div>' : '') : '<div class="empty">Geen gegevens.</div>';
+  if (S.charts.al) S.charts.al.destroy();
+  S.charts.al = new Chart($('alChart'), {
+    type: 'doughnut',
+    data: { labels: items.map(function (x) { return x[0]; }), datasets: [{ data: items.map(function (x) { return x[1]; }), backgroundColor: items.map(function (x, i) { return PAL[i % PAL.length]; }), borderColor: css('--card'), borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
+  });
+}
+$('alChips').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  S.al = b.getAttribute('data-a'); renderAlloc(S.data.scopes[S.scope]);
+});
+
+/* Verkocht */
+function kpiHtml(list) { return list.map(function (x) { return '<div class="kpi"><span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join(''); }
+function renderClosed(sc) {
+  fillPeriod($('clYear'), $('clMonth'), sc.sales.map(function (s) { return s.key; }));
+  var y = $('clYear').value, m = $('clMonth').value;
+  var list = sc.sales.filter(function (s) { return inPeriod(s.key, y, m); });
+  var pl = 0, proc = 0;
+  list.forEach(function (s) { pl += s.pl; proc += s.proceeds; });
+  $('clKpis').innerHTML = kpiHtml([['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Verkoopopbrengst (netto)', eur(proc)]]);
+  var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
+  $('clList').innerHTML = list.length ? list.map(function (s) {
+    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur) + (showB ? ' · ' + esc(s.broker) : '') + '</div></div>' +
+      '<div class="r"><div class="v ' + cls(s.pl) + '">' + eurS(s.pl) + '</div><div class="s">' + pct(s.basis ? s.pl / s.basis : 0) + ' · ' + eur(s.proceeds) + '</div></div></div>';
+  }).join('') : '<div class="empty">Geen verkopen in deze periode.</div>';
+}
+$('clYear').onchange = $('clMonth').onchange = function () { renderClosed(S.data.scopes[S.scope]); };
+
+/* Dividenden */
+function renderDividends(sc) {
+  fillPeriod($('dvYear'), $('dvMonth'), sc.dividends.map(function (d) { return d.key; }));
+  var y = $('dvYear').value, m = $('dvMonth').value;
+  var list = sc.dividends.filter(function (d) { return inPeriod(d.key, y, m); });
+  var g = 0, rv = 0, net = 0, src = {};
+  list.forEach(function (d) { g += d.gross; rv += d.rv; net += d.net; var n = d.ticker ? nameOf(d.ticker) : d.name; src[n] = (src[n] || 0) + d.net; });
+  $('dvKpis').innerHTML = kpiHtml([['Netto ontvangen', eur(net), 'pos'], ['Bruto', eur(g)], ['Roerende voorheffing', eur(rv)], ['Aantal uitkeringen', String(list.length)]]);
+  var items = Object.keys(src).map(function (k) { return [k, src[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  $('dvSrc').innerHTML = items.map(function (x, i) {
+    return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + PAL[i % PAL.length] + '"></span><span class="n" style="font-weight:500">' + esc(x[0]) + '</span></div><div class="r"><div class="v">' + eur(x[1]) + '</div><div class="s">' + pct(net ? x[1] / net : 0).replace('+', '') + '</div></div></div>';
+  }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
+  if (S.charts.dv) S.charts.dv.destroy();
+  S.charts.dv = new Chart($('dvChart'), {
+    type: 'doughnut',
+    data: { labels: items.map(function (x) { return x[0]; }), datasets: [{ data: items.map(function (x) { return x[1]; }), backgroundColor: items.map(function (x, i) { return PAL[i % PAL.length]; }), borderColor: css('--card'), borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
+  });
+  var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
+  $('dvList').innerHTML = list.map(function (d) {
+    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(d.ticker ? nameOf(d.ticker) : d.name) + '</div><div class="s">' + dfmt(d.key) + (showB ? ' · ' + esc(d.broker) : '') + ' · bruto ' + nf2.format(d.gross) + ' · RV ' + nf2.format(d.rv) + '</div></div>' +
+      '<div class="r"><div class="v pos">' + eur(d.net) + '</div></div></div>';
+  }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
+}
+$('dvYear').onchange = $('dvMonth').onchange = function () { renderDividends(S.data.scopes[S.scope]); };
+
+/* Meerwaardetaks */
+function renderTax() {
+  var T = S.data.tax; if (!T || !T.years.length) return;
+  var sel = $('txYear'), cur = sel.value;
+  sel.innerHTML = T.years.map(function (y) { return '<option>' + y.year + '</option>'; }).join('');
+  if (cur && T.years.some(function (y) { return String(y.year) === cur; })) sel.value = cur;
+  var Y = T.years.find(function (y) { return String(y.year) === sel.value; }) || T.years[0];
+  $('txHero').innerHTML = '<div class="lbl">Geschatte meerwaardetaks ' + Y.year + '</div><div class="big">' + eur(Y.tax) + '</div>' +
+    '<div class="sub">Aan te geven via je aangifte personenbelasting: netto meerwaarde <span class="pos">' + eur(Y.net) + '</span></div>';
+  $('txKpis').innerHTML = kpiHtml([
+    ['Meerwaarden', eur(Y.gains), 'pos'], ['Minderwaarden', eur(Y.losses), Y.losses ? 'neg' : ''],
+    ['Netto meerwaarde', eur(Y.net)], ['Vrijstelling', eur(Y.exempt) + (Y.carry ? ' <span class="mut" style="font-size:12px;font-weight:400">(incl. ' + eur(Y.carry) + ' overgedragen)</span>' : '')],
+    ['Belastbaar', eur(Y.taxable)], ['Vrijstelling nog over', eur(Y.remaining), 'pos']
+  ]);
+  var thisYear = String(Y.year) === S.data.today.slice(0, 4);
+  $('txLatent').hidden = !thisYear;
+  $('txLatent').innerHTML = '<div class="kv" style="border:0;padding:0"><span>Latente fiscale meerwaarde op je huidige posities</span><b class="' + cls(T.latent) + '">' + eurS(T.latent) + '</b></div>' +
+    '<div class="hint" style="margin:6px 0 0">Je kunt dit jaar nog ongeveer ' + eur(Y.remaining) + ' meerwaarde realiseren zonder meerwaardetaks.</div>';
+  $('txList').innerHTML = Y.sales.length ? Y.sales.map(function (s, i) {
+    return '<button class="row" data-i="' + i + '"><div><div class="n">' + esc(nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + ' · ' + esc(s.broker) + ' · ' + nf4.format(s.qty) + ' st<br>verkoop ' + eur(s.sale) + ' − aanschaf ' + eur(s.acq) + ' (' + esc(s.how) + ')</div></div>' +
+      '<div class="r"><div class="v ' + cls(s.gain) + '">' + eurS(s.gain) + '</div><div class="s">taks ' + eur(Math.max(0, s.gain) * T.rate) + '</div></div></button>';
+  }).join('') : '<div class="empty">Geen verkopen in ' + Y.year + '.</div>';
+  $('txSet').innerHTML = '<h3>Instellingen</h3>' +
+    '<label class="fld"><span>Basisvrijstelling ' + Y.year + ' (geïndexeerd bedrag)</span><input id="txBase" type="text" inputmode="decimal" value="' + nf2.format(Y.base).replace(/,00$/, '') + '"></label>' +
+    '<button class="btn s" id="txSave">Opslaan</button>';
+  $('txSave').onclick = function () {
+    this.disabled = true;
+    call('saveTaxSettings', S.token, { year: Y.year, base: pnum($('txBase').value) })
+      .then(function () { toast('Opgeslagen.'); return load(true); }).catch(function (e) { toast(msg(e)); });
+  };
+}
+$('txYear').onchange = renderTax;
+$('txList').addEventListener('click', function (e) {
+  var b = e.target.closest('.row'); if (!b) return;
+  var Y = S.data.tax.years.find(function (y) { return String(y.year) === $('txYear').value; });
+  var s = Y.sales[Number(b.getAttribute('data-i'))];
+  $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px;margin-bottom:2px">' + esc(nameOf(s.ticker)) + '</h3><div class="mut" style="margin-bottom:12px">' + esc(s.ticker) + '</div>' +
+    '<div class="hint">Klopt de aanschaffingswaarde niet? Vul hier de slotkoers van 31/12/2025 in (in EUR). Die vind je op je jaaroverzicht van ' + esc(s.broker) + '.</div>' +
+    photoField(s.ticker, 0) + '<button class="btn p" id="mSave">Opslaan</button><button class="btn s" id="mClose">Sluiten</button>';
+  openModal();
+  $('mClose').onclick = closeModal;
+  $('mSave').onclick = function () {
+    this.disabled = true;
+    call('saveMeta', S.token, s.ticker, { photo: $('mPhoto').value }).then(function () { closeModal(); toast('Opgeslagen.'); return load(true); }).catch(function (e) { toast(msg(e)); });
+  };
+});
+
+/* Toevoegen */
+var TYPE_L = { buy: 'Aankoop', sell: 'Verkoop', dividend: 'Dividend', deposit: 'Storting', withdrawal: 'Opname' };
+var F = {
+  date: { l: 'Datum', t: 'date' }, broker: { l: 'Broker', t: 'text', list: 'dlBroker' },
+  ticker: { l: 'Ticker', t: 'text', list: 'dlTicker', ph: 'bv. EPA:CW8' }, name: { l: 'Naam (wordt automatisch ingevuld)', t: 'text' },
+  qty: { l: 'Aantal', t: 'num' }, price: { l: 'Koers per stuk', t: 'num' },
+  currency: { l: 'Munt', t: 'sel', o: ['EUR', 'USD'] }, fx: { l: 'Wisselkoers', t: 'num' },
+  fees: { l: 'Makelaarsloon', t: 'num' }, tob: { l: 'Beurstaks (TOB) in EUR', t: 'num' }, tobPct: { l: 'Beurstaks in %', t: 'num', ph: 'bv. 0,12' },
+  kind: { l: 'ETF of aandeel', t: 'sel', o: ['ETF', 'STOCK'] },
+  rv: { l: 'Roerende voorheffing', t: 'num' }, amount: { l: 'Bedrag', t: 'num' }
+};
+var BY = {
+  buy: ['date', 'broker', 'ticker', 'name', 'kind', 'qty', 'price', 'currency', 'fx', 'fees', 'tobPct', 'tob'],
+  dividend: ['date', 'ticker', 'name', 'amount', 'rv'],
+  deposit: ['date', 'broker', 'amount', 'currency']
+};
+BY.sell = BY.buy; BY.withdrawal = BY.deposit;
+var LBL = { dividend: { qty: 'Aantal aandelen', price: 'Dividend per aandeel', amount: 'Bruto dividendbedrag' } };
+
+function pnum(v) { v = String(v || '').replace(/\s/g, ''); if (!v) return 0; if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isFinite(n) ? n : 0; }
+
+function renderAdd() {
+  var d = S.data, av = d.typesAvailable.filter(function (t) { return TYPE_L[t]; });
+  if (av.indexOf(S.addType) < 0) S.addType = av[0] || 'buy';
+  $('addTypes').innerHTML = av.map(function (t) { return '<button class="chip ' + (t === S.addType ? 'on' : '') + '" data-ty="' + t + '">' + TYPE_L[t] + '</button>'; }).join('') ||
+    '<div class="hint">Koppel eerst je types in Instellingen.</div>';
+  var keep = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#addFields [data-f]'), function (el) { keep[el.getAttribute('data-f')] = el.value; });
+  var fs = BY[S.addType].filter(function (k) { return d.mapped.indexOf(k) > -1; });
+  var html = '';
+  fs.forEach(function (k) {
+    var f = F[k], lab = (LBL[S.addType] || {})[k] || f.l, v = keep[k] != null ? keep[k] : '';
+    if (k === 'date' && !v) v = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    if (k === 'currency' && !v) v = 'EUR';
+    var inp;
+    if (f.t === 'sel') inp = '<select data-f="' + k + '">' + f.o.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
+    else inp = '<input data-f="' + k + '" ' + (f.t === 'num' ? 'type="text" inputmode="decimal"' : 'type="' + f.t + '"') + (f.list ? ' list="' + f.list + '" autocapitalize="characters"' : '') + (f.ph ? ' placeholder="' + f.ph + '"' : '') + ' value="' + esc(v) + '">';
+    html += '<label class="fld" data-w="' + k + '"><span>' + lab + '</span>' + inp + '</label>';
+  });
+  html += '<datalist id="dlBroker">' + d.brokers.map(function (b) { return '<option value="' + esc(b) + '">'; }).join('') + '</datalist>';
+  html += '<datalist id="dlTicker">' + d.tickers.map(function (t) { return '<option value="' + esc(t.ticker) + '">' + esc(t.name) + '</option>'; }).join('') + '</datalist>';
+  $('addFields').innerHTML = html;
+  $('addErr').textContent = '';
+  addUpdate();
+}
+$('addTypes').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  S.addType = b.getAttribute('data-ty'); renderAdd();
+});
+function fv(k) { var el = document.querySelector('#addFields [data-f="' + k + '"]'); return el ? el.value.trim() : ''; }
+function addUpdate() {
+  var fxw = document.querySelector('#addFields [data-w="fx"]');
+  if (fxw) fxw.hidden = fv('currency') === 'EUR';
+  var s = '';
+  if (S.addType === 'buy' || S.addType === 'sell') {
+    var g = pnum(fv('qty')) * pnum(fv('price')), ex = pnum(fv('fees')) + pnum(fv('tob'));
+    if (g) s = 'Brutobedrag: ' + nf2.format(g) + ' ' + (fv('currency') || 'EUR') + '<br>' + (S.addType === 'buy' ? 'Totaal te betalen' : 'Netto ontvangen') + ': ' + nf2.format(S.addType === 'buy' ? g + ex : g - ex) + (ex ? ' (kosten in EUR apart)' : '');
+  } else if (S.addType === 'dividend') {
+    var a = pnum(fv('amount')) || pnum(fv('qty')) * pnum(fv('price'));
+    if (a) s = 'Netto dividend: ' + nf2.format(a - pnum(fv('rv')) - pnum(fv('fees'))) + ' ' + (fv('currency') || 'EUR');
+  }
+  $('addSum').hidden = !s; $('addSum').innerHTML = s;
+}
+$('addFields').addEventListener('input', function (e) {
+  $('addErr').textContent = '';
+  if (e.target.getAttribute('data-f') === 'ticker') tickerLookup(e.target.value);
+  addUpdate();
+});
+var lookT, lookSeq = 0;
+function tickerLookup(v) {
+  var tk = String(v || '').trim().toUpperCase();
+  var n = document.querySelector('#addFields [data-f="name"]');
+  var c = document.querySelector('#addFields [data-f="currency"]');
+  clearTimeout(lookT);
+  if (!n) return;
+  var known = S.data.tickers.find(function (x) { return x.ticker === tk; });
+  if (known) { n.value = known.name; return; }
+  n.value = '';
+  if (!/^[A-Z0-9.\-]+:[A-Z0-9.\-]+$/.test(tk)) return;
+  n.placeholder = 'Naam opzoeken…';
+  var seq = ++lookSeq;
+  lookT = setTimeout(function () {
+    call('lookupTicker', S.token, tk).then(function (r) {
+      if (seq !== lookSeq) return;
+      n.placeholder = '';
+      if (r && r.name) {
+        n.value = r.name;
+        if (c && (r.currency === 'EUR' || r.currency === 'USD')) { c.value = r.currency; addUpdate(); }
+      } else n.placeholder = 'Ticker niet gevonden, controleer het formaat (bv. EPA:CW8)';
+    }).catch(function () { n.placeholder = ''; });
+  }, 600);
+}
+$('addFields').addEventListener('change', addUpdate);
+$('addSave').onclick = function () {
+  var ty = S.addType, tx = { type: ty };
+  Object.keys(F).forEach(function (k) { tx[k] = fv(k); });
+  if (fv('currency') === 'EUR') tx.fx = '';
+  var err = '';
+  if (!tx.date) err = 'Vul een datum in.';
+  else if (!tx.broker) err = 'Vul de broker in.';
+  else if ((ty === 'buy' || ty === 'sell') && !tx.ticker) err = 'Vul de ticker in.';
+  else if ((ty === 'buy' || ty === 'sell') && !(pnum(tx.qty) > 0 && pnum(tx.price) > 0)) err = 'Vul aantal en koers in.';
+  else if (ty === 'dividend' && !(pnum(tx.amount) > 0 || pnum(tx.qty) * pnum(tx.price) > 0)) err = 'Vul het dividendbedrag in.';
+  else if ((ty === 'deposit' || ty === 'withdrawal') && !(pnum(tx.amount) > 0)) err = 'Vul het bedrag in.';
+  else if (tx.ticker && !/^[A-Z0-9.\-]+(:[A-Z0-9.\-]+)?$/i.test(tx.ticker)) err = 'Gebruik het Google-formaat, bv. EPA:CW8.';
+  if (err) { $('addErr').textContent = err; return; }
+  var btn = this; btn.disabled = true; busy(true);
+  call('addTransaction', S.token, tx).then(function (r) {
+    toast((TYPE_L[ty] || 'Transactie') + ' toegevoegd in rij ' + r.row + '.');
+    ['qty', 'price', 'fx', 'fees', 'tob', 'rv', 'amount', 'ticker', 'name'].forEach(function (k) { var el = document.querySelector('#addFields [data-f="' + k + '"]'); if (el) el.value = ''; });
+    addUpdate();
+    return (ty === 'buy' || ty === 'sell') ? rebuild() : load(true);
+  }).catch(function (e) { $('addErr').textContent = msg(e); })
+    .then(function () { btn.disabled = false; busy(false); });
+};
+
+/* Tabs */
+$('nav').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  S.tab = b.getAttribute('data-tab');
+  Array.prototype.forEach.call($('nav').children, function (c) { c.classList.toggle('on', c === b); });
+  ['ov', 'al', 'cl', 'add', 'dv', 'tx'].forEach(function (t) { $('tab-' + t).hidden = t !== S.tab; });
+  window.scrollTo(0, 0);
+});
+$('btnRefresh').onclick = function () { load(); };
+
+/* Instellingen */
+$('btnSettings').onclick = function () {
+  var u = (S.data && S.data.historyUpdated) || 'nog niet';
+  $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px">Instellingen</h3>' +
+    '<button class="btn s" id="sMap">Kolomkoppeling aanpassen</button>' +
+    '<button class="btn s" id="sHist">Grafiek opnieuw opbouwen</button>' +
+    '<div class="hint" style="margin:6px 2px 0">Laatst opgebouwd: ' + esc(u) + '. Dit gebeurt elke dag automatisch bij het openen.</div>' +
+    '<button class="btn s" id="sPin">Pincode wijzigen</button>' +
+    '<button class="btn s" id="sSheet">Andere sheet koppelen / afmelden bij Google</button>' +
+    '<button class="btn s" id="sLock">Vergrendelen</button>' +
+    '<div class="hint" style="margin-top:14px">Je gegevens staan alleen in je eigen Google Sheet' + (S.data && S.data.email ? ' (' + esc(S.data.email) + ')' : '') + '. Koersen en historische slotkoersen komen van Yahoo Finance. Instellingen zoals sectoren en je pincode staan enkel op deze telefoon.</div>' +
+    (S.data && S.data.sheets ? '<div class="hint" style="margin-top:8px">Gelezen tabbladen: transacties = ' + esc(S.data.sheets.tx || '–') + ', stortingen = ' + esc(S.data.sheets.dep || '–') + ', dividenden = ' + esc(S.data.sheets.div || '–') + ', verkocht = ' + esc(S.data.sheets.old || '–') + '.</div>' : '');
+  openModal();
+  $('sMap').onclick = function () { closeModal(); openSetup(); };
+  $('sHist').onclick = function () { closeModal(); rebuild(); };
+  $('sPin').onclick = function () { closeModal(); showLock('change'); };
+  $('sSheet').onclick = function () { closeModal(); call('disconnect').then(function () { S.data = null; showConnect(); }); };
+  $('sLock').onclick = function () { closeModal(); call('logout', S.token); S.token = null; saveTok(); showLock('enter'); };
+};
+
+/* ---------------- Koppeling ---------------- */
+var GUESS = [['date', /datum|date/i], ['broker', /broker|rekening|platform|bank/i], ['type', /^type|soort|actie|transactie/i], ['ticker', /ticker|symbo/i],
+  ['fx', /wissel|fx|rate/i], ['tob', /tob|beurstaks/i], ['rv', /voorheffing|^rv$|withholding/i], ['currency', /munt|valuta|currency/i],
+  ['qty', /aantal|qty|quantity|stuks/i], ['price', /koers|prijs|price/i], ['fees', /kost|fee|commiss|makelaar/i], ['name', /naam|name|product|omschrijving/i], ['amount', /bedrag|amount/i]];
+var TYPE_OPTS = [['buy', 'Aankoop'], ['sell', 'Verkoop'], ['dividend', 'Dividend'], ['deposit', 'Storting'], ['withdrawal', 'Opname'], ['ignore', 'Negeren']];
+function guessType(v) {
+  v = v.toLowerCase();
+  if (/verkoop|verkocht|sell|sold/.test(v)) return 'sell';
+  if (/koop|gekocht|buy|bought/.test(v)) return 'buy';
+  if (/divid/.test(v)) return 'dividend';
+  if (/stort|deposit|inleg/.test(v)) return 'deposit';
+  if (/opname|opvraging|withdraw/.test(v)) return 'withdrawal';
+  return 'ignore';
+}
+
+function openSetup() {
+  $('app').hidden = true; $('setup').hidden = false;
+  ['suMap', 'suTypes', 'suOpts', 'suSave'].forEach(function (i) { $(i).hidden = true; });
+  busy(true);
+  call('getSetupInfo', S.token).then(function (info) {
+    S.setup = info;
+    var c = info.config;
+    $('suCancel').hidden = !c;
+    $('suSheet').innerHTML = info.sheets.map(function (s) { return '<option' + (c && c.sheet === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
+    if (!c) {
+      var g = info.sheets.find(function (s) { return /transact|aankoop|in.*uit/i.test(s); });
+      if (g) $('suSheet').value = g;
+    }
+    $('suRow').value = c ? c.headerRow : 1;
+    if (c) {
+      $('suFx').value = c.fxMode || 'foreignPerEur';
+      $('suCostEur').checked = c.costsInEur !== false;
+      $('suDivGross').checked = c.dividendGross !== false;
+      loadHeaders();
+    }
+  }).catch(function (e) { $('suErr').textContent = msg(e); }).then(function () { busy(false); });
+}
+$('suLoad').onclick = loadHeaders;
+$('suCancel').onclick = function () { load(); };
+$('suSheet').onchange = function () { $('suMap').hidden = true; $('suTypes').hidden = true; $('suSave').hidden = true; };
+
+function loadHeaders() {
+  $('suErr').textContent = '';
+  busy(true);
+  call('getHeaders', S.token, $('suSheet').value, $('suRow').value).then(function (hdr) {
+    var c = S.setup.config && S.setup.config.sheet === $('suSheet').value ? S.setup.config : null;
+    var used = {}, pick = {};
+    if (c) pick = c.cols;
+    else GUESS.forEach(function (g) {
+      for (var i = 0; i < hdr.length; i++) { if (!used[i] && hdr[i] && g[1].test(hdr[i])) { pick[g[0]] = i + 1; used[i] = true; break; } }
+    });
+    var opts = '<option value="0">— geen —</option>' + hdr.map(function (h, i) { return h ? '<option value="' + (i + 1) + '">' + esc(colName(i)) + ': ' + esc(h) + '</option>' : ''; }).join('');
+    $('suFields').innerHTML = S.setup.fields.map(function (f) {
+      return '<div class="maprow"><span>' + esc(f.label) + (f.req ? ' <span class="req">*</span>' : '') + '</span><select data-col="' + f.key + '">' + opts + '</select></div>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#suFields select'), function (s) { s.value = String(pick[s.getAttribute('data-col')] || 0); });
+    document.querySelector('#suFields select[data-col="type"]').onchange = loadTypes;
+    $('suMap').hidden = false; $('suOpts').hidden = false; $('suSave').hidden = false;
+    loadTypes();
+  }).catch(function (e) { $('suErr').textContent = msg(e); }).then(function () { busy(false); });
+}
+function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+
+function loadTypes() {
+  var col = document.querySelector('#suFields select[data-col="type"]').value;
+  if (col === '0') { $('suTypes').hidden = true; return; }
+  busy(true);
+  call('getTypeValues', S.token, $('suSheet').value, $('suRow').value, Number(col)).then(function (vals) {
+    var tm = (S.setup.config && S.setup.config.typeMap) || {};
+    $('suTypeRows').innerHTML = vals.length ? vals.map(function (v) {
+      var cur = tm[v] || guessType(v);
+      return '<div class="maprow"><span>"' + esc(v) + '"</span><select data-tv="' + esc(v) + '">' + TYPE_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    }).join('') : '<div class="hint">Geen waarden gevonden in deze kolom.</div>';
+    $('suTypes').hidden = false;
+  }).catch(function (e) { $('suErr').textContent = msg(e); }).then(function () { busy(false); });
+}
+
+$('suSave').onclick = function () {
+  var cols = {}, tm = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#suFields select'), function (s) { var v = Number(s.value); if (v) cols[s.getAttribute('data-col')] = v; });
+  Array.prototype.forEach.call(document.querySelectorAll('#suTypeRows select'), function (s) { tm[s.getAttribute('data-tv')] = s.value; });
+  if (!Object.keys(tm).some(function (k) { return tm[k] === 'buy'; })) { $('suErr').textContent = 'Koppel minstens één type aan "Aankoop".'; return; }
+  var cfg = { sheet: $('suSheet').value, headerRow: Number($('suRow').value) || 1, cols: cols, typeMap: tm, fxMode: $('suFx').value, costsInEur: $('suCostEur').checked, dividendGross: $('suDivGross').checked };
+  var btn = this; btn.disabled = true; busy(true);
+  call('saveConfig', S.token, cfg).then(function () {
+    S.setup.config = cfg; S.histTried = true;
+    toast('Opgeslagen.');
+    showApp();
+    return load().then(rebuild);
+  }).catch(function (e) { $('suErr').textContent = msg(e); }).then(function () { btn.disabled = false; busy(false); });
+};
+
+start();
+</script>
+</body>
+</html>
