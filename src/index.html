@@ -932,12 +932,14 @@ $('btnSettings').onclick = function () {
     '<button class="btn s" id="sPin">Pincode wijzigen</button>' +
     '<button class="btn s" id="sSheet">Andere sheet koppelen / afmelden bij Google</button>' +
     '<button class="btn s" id="sLock">Vergrendelen</button>' +
+    '<div class="hint" id="sVer" style="margin-top:10px"></div>' +
     '<div class="hint" style="margin-top:14px">Je gegevens staan alleen in je eigen Google Sheet' + (S.data && S.data.email ? ' (' + esc(S.data.email) + ')' : '') + '. Koersen en historische slotkoersen komen van Yahoo Finance. Instellingen zoals sectoren en je pincode staan enkel op deze telefoon.</div>' +
     (S.data && S.data.sheets ? '<div class="hint" style="margin-top:8px">Gelezen tabbladen: transacties = ' + esc(S.data.sheets.tx || '–') + ', stortingen = ' + esc(S.data.sheets.dep || '–') + ', dividenden = ' + esc(S.data.sheets.div || '–') + ', verkocht = ' + esc(S.data.sheets.old || '–') + '.</div>' : '');
   openModal();
   $('sMap').onclick = function () { closeModal(); openSetup(); };
   $('sHist').onclick = function () { closeModal(); rebuild(); };
   $('sPin').onclick = function () { closeModal(); showLock('change'); };
+  if (window.appVersion) window.appVersion().then(function (v) { var el = $('sVer'); if (el) el.textContent = 'Versie: ' + v; });
   $('sSheet').onclick = function () { closeModal(); call('disconnect').then(function () { S.data = null; showConnect(); }); };
   $('sLock').onclick = function () { closeModal(); call('logout', S.token); S.token = null; saveTok(); showLock('enter'); };
 };

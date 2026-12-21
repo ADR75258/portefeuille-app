@@ -56,11 +56,24 @@ async function checkUpdates() {
 
   // 2. nieuwe schermen en berekeningen: volledig automatisch
   if (Number(latest.web) > Number(build.web) && latest.zipUrl) {
+    if (updating) return;
+    updating = true;
+    say('Nieuwe versie ' + latest.web + ' wordt geladen…', 60000);
     try {
       const v = await CapacitorUpdater.download({ url: latest.zipUrl, version: String(latest.web) });
+      say('Nieuwe versie geïnstalleerd, de app herstart…', 4000);
       await CapacitorUpdater.set(v); // herlaadt de app met de nieuwe versie
-    } catch (e) { /* volgende keer opnieuw */ }
+    } catch (e) {
+      say('Bijwerken mislukt: ' + ((e && (e.message || e.errorMessage)) || e), 8000);
+    } finally { updating = false; }
   }
 }
+let updating = false;
+function say(t, ms) { if (typeof window.toast === 'function') window.toast(t, ms); }
+window.appVersion = async () => {
+  let b = {}; try { b = await (await fetch('build.json', { cache: 'no-store' })).json(); } catch (e) {}
+  let a = {}; try { a = await App.getInfo(); } catch (e) {}
+  return 'App ' + (a.build || '?') + ' · schermen ' + (b.web || '?');
+};
 checkUpdates();
 App.addListener('resume', () => { checkUpdates(); });
