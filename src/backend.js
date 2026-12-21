@@ -83,6 +83,12 @@ function detect(list, all) {
     else if (!out.div && /netto/.test(hn) && /gross|bruto/.test(hn)) out.div = s.title;
     else if (!out.dep && /(^|[|\/] ?)(date|datum)( ?[|\/]|$)/.test(hn) && /amount|bedrag/.test(hn) && /broker/.test(hn) && !/ticker/.test(hn)) out.dep = s.title;
   });
+  list.forEach(s => {
+    const t = norm(s.title);
+    if (!out.div && /divid/.test(t)) out.div = s.title;
+    else if (!out.dep && /invest|gestort|storting/.test(t) && s.title !== out.tx) out.dep = s.title;
+    else if (!out.old && /old|oud/.test(t) && s.title !== out.tx) out.old = s.title;
+  });
   return out;
 }
 
@@ -150,7 +156,7 @@ function readSimple(rows, kind, txs) {
   const h = rows[0];
   const out = [];
   if (kind === 'dep') {
-    const cD = col(h, DATE_RE), cA = col(h, /amount|bedrag/), cB = col(h, /broker/);
+    const cD = col(h, DATE_RE) || 1, cA = col(h, /amount|bedrag/) || 2, cB = col(h, /broker/) || 3;
     rows.slice(1).forEach((r, i) => {
       const d = cellDate(r[cD - 1]); if (!d) return;
       const a = num_(r[cA - 1]); if (!a) return;
@@ -158,7 +164,7 @@ function readSimple(rows, kind, txs) {
         ticker: '', name: '', qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: 0, amount: Math.abs(a) });
     });
   } else if (kind === 'div') {
-    const cD = col(h, DATE_RE), cN = col(h, /netto|net$/), cG = col(h, /gross|bruto/), cT = col(h, /^type$/), cS = col(h, /^(stock|aandeel|name|naam)$/);
+    const cD = col(h, DATE_RE) || 1, cN = col(h, /netto|net$/) || 2, cG = col(h, /gross|bruto/) || 3, cT = col(h, /^type\b/) || 5, cS = col(h, /^(stock|aandeel|name|naam)\b/) || 6;
     const byName = {};
     txs.forEach(t => { if (t.name && t.ticker) byName[norm(t.name)] = t; });
     const find = n => {
@@ -169,11 +175,13 @@ function readSimple(rows, kind, txs) {
     };
     rows.slice(1).forEach((r, i) => {
       const d = cellDate(r[cD - 1]); if (!d) return;
-      const net = num_(r[cN - 1]), gross = num_(r[cG - 1]) || net;
+      let net = num_(r[cN - 1]), gross = num_(r[cG - 1]);
       if (!net && !gross) return;
       const stock = String(r[cS - 1] || '').trim(), ty = String(r[cT - 1] || '').trim();
       const m = find(stock);
       const isDiv = !ty || /divid/i.test(ty);
+      if (!isDiv) { net = net || gross; gross = net; }      // terugstorting makelaarsloon: geen bronheffing
+      else { if (!gross) gross = net; if (!net) net = gross; }
       out.push({ row: i + 2, date: d, key: key_(d), type: 'dividend', broker: m ? m.broker : 'Onbekend',
         ticker: m ? m.ticker : '', name: (stock || ty || 'Onbekend') + (isDiv ? '' : ' (' + ty + ')'),
         qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: Math.max(0, gross - net), amount: gross, dividendGross: true });
@@ -234,9 +242,9 @@ async function readAll() {
   const info = await sheetList();
   let map = ls.get('sheets', null);
   const titles = info.sheets.map(s => s.title);
-  if (!map || map.v !== 2 || !titles.includes(map.tx)) {
+  if (!map || map.v !== 3 || !titles.includes(map.tx)) {
     const all = await getValues(titles);
-    map = detect(info.sheets, all); map.v = 2;
+    map = detect(info.sheets, all); map.v = 3;
     ls.set('sheets', map);
     if (map.tx && !ls.get('cfg', null)) {
       const rows = all[titles.indexOf(map.tx)];
@@ -258,7 +266,7 @@ async function readAll() {
   const old = map.old ? readSimple(V(map.old), 'old') : null;
   let depSum = null;
   if (map.dep) {
-    const dr = V(map.dep), cA = col(dr[0] || [], /amount|bedrag/);
+    const dr = V(map.dep), cA = col(dr[0] || [], /amount|bedrag/) || 2;
     if (cA) depSum = dr.slice(1).reduce((s, r) => s + (typeof r[cA - 1] === 'number' && isFinite(r[cA - 1]) ? r[cA - 1] : 0), 0);
   }
   return { info, map, cfg, txs: all, old, depSum };
