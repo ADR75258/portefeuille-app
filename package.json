@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Android-app voor je Bolero- en Saxo-portefeuille, rechtstreeks op je Google Sheet.",
-  "apkVersion": 2,
+  "apkVersion": 3,
   "scripts": {
     "build": "node scripts/build.mjs"
   },
@@ -11,6 +11,7 @@
     "@capacitor/android": "^7.0.0",
     "@capacitor/app": "^7.0.0",
     "@capacitor/browser": "^7.0.0",
+    "@capacitor/clipboard": "^7.0.0",
     "@capacitor/core": "^7.0.0",
     "@capgo/capacitor-social-login": "^7.0.0",
     "@capgo/capacitor-updater": "^7.0.0",
