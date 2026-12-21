@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Android-app voor je Bolero- en Saxo-portefeuille, rechtstreeks op je Google Sheet.",
-  "apkVersion": 3,
+  "apkVersion": 4,
   "scripts": {
     "build": "node scripts/build.mjs"
   },
