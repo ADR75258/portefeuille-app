@@ -50,6 +50,7 @@ jobs:
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.$APK\"/" android/app/build.gradle
           npx @capacitor/assets generate --android --iconBackgroundColor "#0f2a4a" --iconBackgroundColorDark "#0f2a4a" --splashBackgroundColor "#0f2a4a" --splashBackgroundColorDark "#0f2a4a"
           npx cap sync android
+          printf "\nallprojects {\n  configurations.all {\n    resolutionStrategy {\n      force 'androidx.browser:browser:1.8.0'\n    }\n  }\n}\n" >> android/build.gradle
 
       - name: APK bouwen
         run: cd android && ./gradlew assembleRelease --no-daemon
