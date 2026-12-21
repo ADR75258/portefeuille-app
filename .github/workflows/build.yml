@@ -1,0 +1,84 @@
+name: Bouw de app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Controleer de sleutel
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Voeg eerst de geheimen KEYSTORE_B64 en KEYSTORE_PASS toe (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Pakketten installeren
+        run: npm install
+
+      - name: Schermen bouwen
+        env:
+          WEB_VERSION: ${{ github.run_number }}
+        run: npm run build
+
+      - name: Android-project maken
+        run: |
+          APK=$(node -p "require('./package.json').apkVersion")
+          echo "APK_VERSION=$APK" >> $GITHUB_ENV
+          npx cap add android
+          cp android-overrides/MainActivity.java android/app/src/main/java/be/portefeuille/app/MainActivity.java
+          sed -i "s/versionCode [0-9]*/versionCode $APK/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.$APK\"/" android/app/build.gradle
+          npx @capacitor/assets generate --android --iconBackgroundColor "#0f2a4a" --iconBackgroundColorDark "#0f2a4a" --splashBackgroundColor "#0f2a4a" --splashBackgroundColorDark "#0f2a4a"
+          npx cap sync android
+
+      - name: APK bouwen
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: APK ondertekenen
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > ks.p12
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks ks.p12 --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --out portefeuille.apk aligned.apk
+          rm ks.p12
+
+      - name: Updatebestanden maken
+        run: |
+          cd www && zip -qr ../www.zip . && cd ..
+          BASE="https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}"
+          cat > version.json <<EOF
+          {"web": ${{ github.run_number }}, "apk": $APK_VERSION, "apkUrl": "$BASE/portefeuille.apk", "zipUrl": "$BASE/www.zip"}
+          EOF
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Versie ${{ github.run_number }}
+          make_latest: true
+          files: |
+            portefeuille.apk
+            www.zip
+            version.json
