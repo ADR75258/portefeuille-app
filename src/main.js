@@ -2,6 +2,7 @@ import { CapacitorHttp, Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { Clipboard } from '@capacitor/clipboard';
 import { api } from './backend.js';
 
 /* De schermen roepen google.script.run.withSuccessHandler(..).functie(..) aan,
@@ -24,6 +25,7 @@ const run = {
 };
 window.google = { script: { run } };
 window.openExternal = url => Browser.open({ url });
+window.readClipboard = async () => (await Clipboard.read()).value;
 
 /* ---------------- automatische updates ---------------- */
 async function checkUpdates() {

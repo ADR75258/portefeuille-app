@@ -132,7 +132,10 @@ h3{font-size:15px;margin:0 0 10px}
     <svg width="52" height="52" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f2a4a" stroke="rgba(255,255,255,.25)"/><path d="M12 44 L24 34 L32 39 L50 20" fill="none" stroke="#5ee0a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 20 H50 V29" fill="none" stroke="#5ee0a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2>Portefeuille</h2>
     <p style="opacity:.85;font-size:14px;line-height:1.5;margin:0 0 14px">Plak de link van je Google Sheet en meld je aan met je Google-account. Je gegevens blijven in je sheet; de app bewaart enkel instellingen op deze telefoon.</p>
-    <input id="cnUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." style="width:100%;padding:12px;border-radius:10px;border:0;font-size:14px;margin-bottom:10px">
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input id="cnUrl" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/..." style="flex:1;min-width:0;padding:12px;border-radius:10px;border:0;font-size:14px;-webkit-user-select:text;user-select:text">
+      <button id="cnPaste" type="button" class="btn" style="flex:none;padding:0 14px">Plakken</button>
+    </div>
     <button id="cnGo" class="btn p" style="width:100%">Aanmelden met Google</button>
     <div id="cnErr" class="err" style="margin-top:10px"></div>
   </div>
@@ -386,6 +389,15 @@ function start() {
 function showConnect() {
   $('app').hidden = true; $('setup').hidden = true; $('connect').hidden = false;
 }
+$('cnPaste').onclick = function () {
+  $('cnErr').textContent = '';
+  (window.readClipboard ? window.readClipboard() : Promise.reject(new Error('Werk de app bij om te plakken.')))
+    .then(function (t) {
+      t = String(t || '').trim();
+      if (!t) { $('cnErr').textContent = 'Het klembord is leeg. Kopieer eerst de link van je sheet.'; return; }
+      $('cnUrl').value = t;
+    }).catch(function (e) { $('cnErr').textContent = msg(e); });
+};
 $('cnGo').onclick = function () {
   var b = this; b.disabled = true; $('cnErr').textContent = ''; busy(true);
   call('connect', $('cnUrl').value).then(function (title) {
