@@ -1,0 +1,21 @@
+{
+  "appId": "be.portefeuille.app",
+  "appName": "Portefeuille",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
+    }
+  }
+}
