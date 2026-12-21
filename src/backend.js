@@ -69,6 +69,7 @@ async function getValues(titles, render) {
 }
 
 /* ---------------- tabbladen herkennen aan hun kolomkoppen ---------------- */
+const DATE_RE = /(^|\/)\s*(date|datum)\s*(\/|$)/;
 const norm = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 function col(hdr, re) { for (let i = 0; i < hdr.length; i++) if (re.test(norm(hdr[i]))) return i + 1; return 0; }
 
@@ -80,14 +81,14 @@ function detect(list, all) {
     if (!out.tx && /ticker/.test(hn) && /(amount of shares|aantal)/.test(hn)) out.tx = s.title;
     else if (!out.old && /year sold/.test(hn)) out.old = s.title;
     else if (!out.div && /netto/.test(hn) && /gross|bruto/.test(hn)) out.div = s.title;
-    else if (!out.dep && /(^|\| )(date|datum)( \||$)/.test(hn) && /amount|bedrag/.test(hn) && /broker/.test(hn) && !/ticker/.test(hn)) out.dep = s.title;
+    else if (!out.dep && /(^|[|\/] ?)(date|datum)( ?[|\/]|$)/.test(hn) && /amount|bedrag/.test(hn) && /broker/.test(hn) && !/ticker/.test(hn)) out.dep = s.title;
   });
   return out;
 }
 
 function autoTxCfg(title, hdr, rows) {
   const cols = {
-    date: col(hdr, /^(date|datum)$/),
+    date: col(hdr, DATE_RE),
     type: col(hdr, /^transac|sold \/ bought/),
     ticker: col(hdr, /ticker/),
     name: col(hdr, /^(name|naam)$/),
@@ -149,7 +150,7 @@ function readSimple(rows, kind, txs) {
   const h = rows[0];
   const out = [];
   if (kind === 'dep') {
-    const cD = col(h, /^(date|datum)$/), cA = col(h, /amount|bedrag/), cB = col(h, /broker/);
+    const cD = col(h, DATE_RE), cA = col(h, /amount|bedrag/), cB = col(h, /broker/);
     rows.slice(1).forEach((r, i) => {
       const d = cellDate(r[cD - 1]); if (!d) return;
       const a = num_(r[cA - 1]); if (!a) return;
@@ -157,7 +158,7 @@ function readSimple(rows, kind, txs) {
         ticker: '', name: '', qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: 0, amount: Math.abs(a) });
     });
   } else if (kind === 'div') {
-    const cD = col(h, /^(date|datum)$/), cN = col(h, /netto|net$/), cG = col(h, /gross|bruto/), cT = col(h, /^type$/), cS = col(h, /^(stock|aandeel|name|naam)$/);
+    const cD = col(h, DATE_RE), cN = col(h, /netto|net$/), cG = col(h, /gross|bruto/), cT = col(h, /^type$/), cS = col(h, /^(stock|aandeel|name|naam)$/);
     const byName = {};
     txs.forEach(t => { if (t.name && t.ticker) byName[norm(t.name)] = t; });
     const find = n => {
@@ -233,9 +234,9 @@ async function readAll() {
   const info = await sheetList();
   let map = ls.get('sheets', null);
   const titles = info.sheets.map(s => s.title);
-  if (!map || !titles.includes(map.tx)) {
+  if (!map || map.v !== 2 || !titles.includes(map.tx)) {
     const all = await getValues(titles);
-    map = detect(info.sheets, all);
+    map = detect(info.sheets, all); map.v = 2;
     ls.set('sheets', map);
     if (map.tx && !ls.get('cfg', null)) {
       const rows = all[titles.indexOf(map.tx)];
@@ -255,7 +256,12 @@ async function readAll() {
   const all = txs.filter(t => !(map.div && t.type === 'dividend') && !(map.dep && (t.type === 'deposit' || t.type === 'withdrawal'))).concat(extra);
   all.sort((a, b) => a.date - b.date || a.row - b.row);
   const old = map.old ? readSimple(V(map.old), 'old') : null;
-  return { info, map, cfg, txs: all, old };
+  let depSum = null;
+  if (map.dep) {
+    const dr = V(map.dep), cA = col(dr[0] || [], /amount|bedrag/);
+    if (cA) depSum = dr.slice(1).reduce((s, r) => s + (typeof r[cA - 1] === 'number' && isFinite(r[cA - 1]) ? r[cA - 1] : 0), 0);
+  }
+  return { info, map, cfg, txs: all, old, depSum };
 }
 
 /* fxMode 'auto': 1,08 → 1 EUR = 1,08 USD; 0,92 → 1 USD = 0,92 EUR */
@@ -380,7 +386,7 @@ export const api = {
   async getDashboard(t) {
     check(t);
     const warn = [];
-    const { map, cfg, txs, old } = await readAll();
+    const { map, cfg, txs, old, depSum } = await readAll();
     const meta0 = ls.get('meta', {});
     const tickers = uniq_(txs.filter(x => x.type === 'buy' || x.type === 'sell').map(x => x.ticker));
     const kind = {};
@@ -435,7 +441,7 @@ export const api = {
       history: hist.scopes || {}, historyUpdated: hist.updated || '', histStale: !hist.updated || hist.sig !== sig(txs) || hist.updated.slice(0, 10) !== today,
       tickers: tickers.map(tk => ({ ticker: tk, name: names[tk] })),
       mapped: uniq_(mapped), typesAvailable: uniq_(types), warnings: uniq_(warn).slice(0, 15), today,
-      sheets: map, email: ls.get('email', '')
+      sheets: map, email: ls.get('email', ''), depSum
     };
   },
 
@@ -467,21 +473,21 @@ export const api = {
       if (!map.dep) throw new Error('Geen tabblad met stortingen gevonden.');
       const h = (await getValues([map.dep]))[0][0] || [];
       const a = n(tx.amount) * (ty === 'withdrawal' ? -1 : 1);
-      return appendRow(map.dep, col(h, /^(date|datum)$/), { [col(h, /^(date|datum)$/)]: dateF, [col(h, /amount|bedrag/)]: a, [col(h, /broker/)]: tx.broker });
+      return appendRow(map.dep, col(h, DATE_RE), { [col(h, DATE_RE)]: dateF, [col(h, /amount|bedrag/)]: a, [col(h, /broker/)]: tx.broker });
     }
     if (ty === 'dividend') {
       if (!map.div) throw new Error('Geen tabblad met dividenden gevonden.');
       const h = (await getValues([map.div]))[0][0] || [];
       const gross = n(tx.amount) || n(tx.qty) * n(tx.price), rv = n(tx.rv) || 0;
       const v = {};
-      v[col(h, /^(date|datum)$/)] = dateF;
+      v[col(h, DATE_RE)] = dateF;
       v[col(h, /netto|net$/)] = Math.round((gross - rv) * 100) / 100;
       v[col(h, /gross|bruto/)] = gross;
       if (col(h, /^delta$/)) v[col(h, /^delta$/)] = Math.round(rv * 100) / 100;
       if (col(h, /^type$/)) v[col(h, /^type$/)] = 'Dividend';
       v[col(h, /^(stock|aandeel|name|naam)$/)] = tx.name || tx.ticker;
       delete v[0];
-      return appendRow(map.div, col(h, /^(date|datum)$/), v);
+      return appendRow(map.div, col(h, DATE_RE), v);
     }
     throw new Error('Onbekend type.');
   }

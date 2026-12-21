@@ -475,7 +475,7 @@ function renderOverview(sc) {
   $('ovTotal').textContent = eurS(t.total);
   $('ovTotal').className = t.total < 0 ? 'neg' : '';
   var k = [];
-  $('ovInv').textContent = eur(t.deposits ? t.deposits - t.withdrawals : t.cost);
+  $('ovInv').textContent = eur(S.scope === 'ALL' && S.data.depSum != null ? S.data.depSum : (t.deposits ? t.deposits - t.withdrawals : t.cost));
   $('kpis').hidden = !k.length;
   $('kpis').innerHTML = k.map(function (x) { return '<div class="kpi"><span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join('');
   var w = S.data.warnings || [];
