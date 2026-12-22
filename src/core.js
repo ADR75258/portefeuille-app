@@ -231,11 +231,9 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
   const snap = () => {
     if (snapped) return;
     snapped = true;
-    // gemiddelde over alle rekeningen samen (circulaire nr. 168, art. 102 § 4: per belastingplichtige); enkel FIFO is per rekening (nr. 144)
-    const all = {};
-    Object.keys(lots).forEach(id => { const a = all[id.slice(id.indexOf('|') + 1)] || (all[id.slice(id.indexOf('|') + 1)] = { q: 0, c: 0 }); lots[id].forEach(l => { a.q += l.q; a.c += l.q * l.p; }); });
+    // keuze van de gebruiker: gemiddelde per effectenrekening, net als FIFO (circulaire nr. 144); nr. 168 zegt niet uitdrukkelijk of rekeningen samengaan
     Object.keys(lots).forEach(id => {
-      const tk = id.slice(id.indexOf('|') + 1), h = all[tk].c / all[tk].q, q = lots[id].reduce((s, l) => s + l.q, 0);
+      const tk = id.slice(id.indexOf('|') + 1), q = lots[id].reduce((s, l) => s + l.q, 0), h = lots[id].reduce((s, l) => s + l.q * l.p, 0) / q;
       lots[id].forEach(l => { l.h = h; });
       if (q > 1e-9) heldThen.push({ ticker: tk, broker: id.slice(0, id.indexOf('|')), qty: q, h: h, ph: photoOf(tk) });
     });
