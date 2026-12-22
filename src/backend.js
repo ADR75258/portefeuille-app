@@ -261,21 +261,25 @@ function readSimple(rows, kind, txs) {
     const cK = col(h, /^type|etf/) || 3, cY = col(h, /year sold|jaar/) || 1, cT = col(h, /ticker/) || 2, cS = col(h, /^(name|naam)$/) || 4;
     const cBuy = col(h, /^(buy|aankoop)/) || 5, cSell = col(h, /^(sell|verkoop)/) || 6, cB = col(h, /^broker$/);
     const isAmt = v => typeof v === 'number' || /^[^a-z]*\d[^a-z]*$/i.test(String(v == null ? '' : v).replace(/eur/i, ''));
-    let sum = 0, skipped = 0;
+    let sum = 0, skipped = 0, lastYear = '', filled = 0;
     rows.slice(1).forEach((r, i) => {
+      // jaartal staat soms enkel op de eerste lijn van een groep (samengevoegde cellen of een aparte lijn met het jaar)
+      const y0 = r[cY - 1], y1 = Number(y0), yd = y1 >= 1990 && y1 <= 2100 ? null : cellDate(y0);
+      const own = yd ? key_(yd).slice(0, 4) : (String(y0 == null ? '' : y0).match(/(19|20)\d\d/) || [''])[0];
+      if (own) lastYear = own;
       const tk = String(r[cT - 1] || '').trim().toUpperCase(), name = String(r[cS - 1] || '').trim();
       if ((!tk && !name) || r.slice(0, 4).some(x => /^(sub)?tota+l/i.test(String(x || '').trim()))) return; // lege rij of totaalrij
       const e = r[cBuy - 1], f = r[cSell - 1];
       if (!isAmt(e) || !isAmt(f)) { if (isAmt(e) || isAmt(f)) skipped++; return; }
-      const yv = r[cY - 1], yn = Number(yv), d = yn >= 1990 && yn <= 2100 ? null : cellDate(yv);
+      if (!own && lastYear) filled++;
       const basis = num_(e), proceeds = num_(f);
       sum += proceeds - basis;
       const ty = String(r[cK - 1] || '');
-      out.push({ kind: !ty.trim() ? 'Onbekend' : /etf|fonds|fund|tracker/i.test(ty) ? 'ETF' : 'Aandelen', row: i + 2, key: d ? key_(d) : (String(yv || '').match(/(19|20)\d\d/) || [''])[0], ticker: tk, name: name || tk,
+      out.push({ kind: !ty.trim() ? 'Onbekend' : /etf|fonds|fund|tracker/i.test(ty) ? 'ETF' : 'Aandelen', row: i + 2, key: yd ? key_(yd) : own || lastYear, ticker: tk, name: name || tk,
         broker: (cB && String(r[cB - 1] || '').trim()) || 'Onbekend', basis, proceeds, pl: proceeds - basis, old: true });
     });
     out.sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : b.row - a.row));
-    return { sum, n: out.length, sales: out, skipped };
+    return { sum, n: out.length, sales: out, skipped, filled };
   }
   return out;
 }
@@ -322,6 +326,35 @@ async function quotes(tickers, meta) {
   return { q, fx: fxNow };
 }
 
+/* Koers op 31/12/2025 in EUR. Ontbreekt er een (bv. omdat Yahoo even niet antwoordde), dan wordt ze apart opgehaald en bewaard. */
+async function photoPrices(txs, instCur, have, meta) {
+  const store = ls.get('photo25', {}), out = Object.assign({}, have), ys = t => yahooSymbol_(t, meta);
+  const left = {}, sold26 = {};
+  txs.forEach(t => {
+    if (t.type === 'buy') left[t.ticker] = (left[t.ticker] || 0) + t.qty;
+    if (t.type === 'sell') { left[t.ticker] = (left[t.ticker] || 0) - t.qty; if (t.key >= TAX_START) sold26[t.ticker] = true; }
+  });
+  const need = uniq_(txs.filter(t => t.type === 'buy' && t.key < TAX_START && (left[t.ticker] > 1e-6 || sold26[t.ticker])).map(t => t.ticker)).filter(t => !out[t]);
+  const get = async s => {
+    for (let i = 0; i < 3; i++) {
+      const d = parseChart(await yahooChart(s, 'period1=1765756800&period2=1767225600&interval=1d')); // 15/12/2025 tot en met 31/12/2025
+      const k = d ? Object.keys(d.closes).filter(x => x <= PHOTO_DAY).sort().pop() : '';
+      if (k) return { p: d.closes[k], cur: d.currency };
+      await new Promise(r => setTimeout(r, 400 * (i + 1)));
+    }
+    return null;
+  };
+  const todo = need.filter(t => !store[ys(t)]), got = await Promise.all(todo.map(t => get(ys(t))));
+  const curs = uniq_(got.map((c, i) => (c ? c.cur || instCur[todo[i]] : '')).filter(c => c && c !== 'EUR'));
+  const fx = {}; (await Promise.all(curs.map(c => get('EUR' + c + '=X')))).forEach((r, i) => { fx[curs[i]] = r ? r.p : 0; });
+  got.forEach((c, i) => {
+    const cur = c ? c.cur || instCur[todo[i]] || 'EUR' : '', f = cur === 'EUR' ? 1 : fx[cur];
+    if (f) store[ys(todo[i])] = Math.round(c.p / f * 10000) / 10000;
+  });
+  ls.set('photo25', store);
+  need.forEach(t => { if (store[ys(t)]) out[t] = store[ys(t)]; });
+  return out;
+}
 /* ---------------- brokers: verschillende schrijfwijzen samenvoegen ---------------- */
 function brokerKey(b) {
   const k = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -585,7 +618,9 @@ export const api = {
       });
     }
     if (old && old.skipped) warn.push('Old portfolio: ' + old.skipped + ' rij(en) zonder aankoop- of verkoopbedrag niet meegeteld.');
-    const tax = tax_(txs, px, meta, hist.photo || {}, ls.get('tax', {}), warn, old && old.n ? old.sales : null);
+    if (old && old.filled) warn.push('Old portfolio: ' + old.filled + ' lijn(en) zonder jaartal kregen het jaar van de lijn erboven.');
+    const photo = await photoPrices(txs, instCur, hist.photo || {}, meta0);
+    const tax = tax_(txs, px, meta, photo, ls.get('tax', {}), warn, old && old.n ? old.sales : null);
     const names = {};
     tickers.forEach(tk => {
       const p = scopes.ALL.positions.find(x => x.ticker === tk), tx = txs.find(x => x.ticker === tk && x.name);
@@ -602,7 +637,7 @@ export const api = {
     if (map.dep) types.push('deposit', 'withdrawal');
     const today = key_(new Date());
     return {
-      brokers, scopes, tax, names, photoAuto: hist.photo || {},
+      brokers, scopes, tax, names, photoAuto: photo,
       history: hist.scopes || {}, historyUpdated: hist.updated || '', histStale: !hist.updated || hist.sig !== sig(txs) || hist.updated.slice(0, 10) !== today,
       tickers: tickers.map(tk => ({ ticker: tk, name: names[tk] })),
       mapped: uniq_(mapped), typesAvailable: uniq_(types), warnings: uniq_(warn).slice(0, 15), today,

@@ -257,11 +257,16 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
     Object.keys(lots).forEach(o => { if (o !== id && o.slice(o.indexOf('|') + 1) === t.ticker) take(lots[o]); });
     if (t.key < TAX_START) return;
     const ps = parts.map(p => fiscal(p, pps, t.key, t.ticker)), sum = f => ps.reduce((s, p) => s + p[f], 0);
-    if (left > 1e-6) warn.unshift('Meerwaardetaks: voor ' + t.ticker + ' (' + t.broker + ', ' + t.key + ') staan er minder aankopen dan verkopen in Transactions. ' + Math.round(left * 1e4) / 1e4 + ' stuks zijn niet meegerekend.');
+    if (left > 1e-6) warn.unshift('Meerwaardetaks: voor ' + t.ticker + ' (' + t.broker + ', ' + t.key + ') staan er minder aankopen dan verkopen in Transactions. ' + Math.round(left * 1e4) / 1e4 + ' stuks hebben geen aankoop.');
     sold.push({ key: t.key, name: t.name || '', net: t.qty * pps - ((t.fees || 0) + (t.tob || 0)) * (t.costEur || 1), ticker: t.ticker, broker: t.broker, qty: t.qty, pps: pps, sale: t.qty * pps, gain: sum('gain'), std: sum('std'), parts: ps, photo: Number((meta[t.ticker] || {}).photo) || 0, missingQty: left > 1e-6 ? left : 0 });
   });
   snap();
   const linked = oldRows ? linkOld_(oldRows, sold) : { lines: sold, extra: [] };
+  // deelverkoop van een aandeel dat je nog hebt: hoort niet in Old portfolio, telt wel mee
+  const held = tk => Object.keys(lots).some(id => id.slice(id.indexOf('|') + 1) === tk && lots[id].length);
+  linked.extra.filter(x => held(x.ticker)).forEach(x => { x.partial = true; linked.lines.push(x); });
+  linked.extra = linked.extra.filter(x => !x.partial);
+  linked.lines.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
   linked.lines.forEach(s => { const y = s.key.slice(0, 4); (years[y] || (years[y] = [])).push(s); });
 
   // ongerealiseerd: wat je nu nog bezit, tegen de koers van vandaag
@@ -271,10 +276,10 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
     const tk = id.slice(id.indexOf('|') + 1), p = px(tk);
     if (!p.price) { noPrice.push(tk); return; }
     const pps = p.price * p.eurRate, ps = lots[id].map(lot => fiscal(lot, pps, today, tk)), qty = ps.reduce((s, x) => s + x.q, 0);
-    open.push({ ticker: tk, broker: id.slice(0, id.indexOf('|')), qty: qty, pps: pps, value: qty * pps, gain: ps.reduce((s, x) => s + x.gain, 0), parts: ps, photo: Number((meta[tk] || {}).photo) || 0 });
+    open.push({ ticker: tk, broker: id.slice(0, id.indexOf('|')), qty: qty, pps: pps, value: qty * pps, gain: ps.reduce((s, x) => s + x.gain, 0), costGain: ps.reduce((s, x) => s + x.q * (pps - x.p), 0), noPhoto: ps.some(x => x.k < TAX_START && !x.ph), parts: ps, photo: Number((meta[tk] || {}).photo) || 0 });
   });
   open.sort((a, b) => b.gain - a.gain);
-  Object.keys(missing).forEach(tk => warn.push('Geen koers op 31/12/2025 voor ' + tk + ': voor de meerwaardetaks is de aankoopprijs gebruikt. Vul de koers in bij de positie of bij de verkoop op de pagina Taks.'));
+  Object.keys(missing).forEach(tk => warn.push('Geen koers op 31/12/2025 voor ' + tk + ': de meerwaardetaks klopt nog niet voor dit aandeel. Vul de koers in bij de positie of bij de verkoop op de pagina Taks.'));
 
   const last = Math.max(Number(today.slice(0, 4)), ...Object.keys(years).map(Number));
   const out = [];
@@ -298,24 +303,27 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
       usedCarry: usedCarry, usedBase: usedBase, added: added, nextCarry: next, taxable: taxable, tax: taxable * TAX_RATE,
       remaining: Math.max(0, exempt - net), extra: linked.extra.filter(x => x.key.slice(0, 4) === String(yr)), histCut: sales.reduce((s, x) => s + x.std - x.gain, 0), sales: sales.slice().reverse() });
   }
-  const uGains = open.reduce((s, x) => s + Math.max(0, x.gain), 0), uLosses = open.reduce((s, x) => s + Math.max(0, -x.gain), 0);
+  // zonder koers op 31/12/2025 is de meerwaarde niet te berekenen: niet meetellen in plaats van een te hoog bedrag tonen
+  const known = open.filter(x => !x.noPhoto);
+  const uGains = known.reduce((s, x) => s + Math.max(0, x.gain), 0), uLosses = known.reduce((s, x) => s + Math.max(0, -x.gain), 0);
   const now = out.find(y => String(y.year) === today.slice(0, 4));
   const ifAll = now ? Math.max(0, now.result + uGains - uLosses - now.exempt) * TAX_RATE : 0; // taks als je vandaag alles verkoopt
-  return { years: out.reverse(), rate: TAX_RATE, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
+  return { years: out.reverse(), rate: TAX_RATE, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, costGain: known.reduce((s, x) => s + x.costGain, 0), noPhoto: uniq_(open.filter(x => x.noPhoto).map(x => x.ticker)), taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
 }
 /* Koppelt elke lijn uit Old portfolio (vanaf 2026) aan de verkoop of verkopen van dat aandeel in dat jaar in Transactions:
    daar staan het aantal, de datums en de prijs zonder kosten. extra = verkopen zonder lijn in Old portfolio. */
 function linkOld_(rows, sold) {
   const n = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(), sym = t => String(t || '').split(':').pop().trim().toUpperCase();
-  const used = new Set(), lines = [], groups = {};
+  const used = new Set(), lines = [], groups = {}, later = [];
   const line = (r, list, w) => {
     const sum = f => list.reduce((s, x) => s + x[f], 0) * w;
     const base = { row: r.row, name: r.name, basis: r.basis, proceeds: r.proceeds, ticker: r.ticker || (list[0] || {}).ticker || '' };
     list.forEach(x => used.add(x));
     const ok = list.filter(x => x.parts.length);
     if (!ok.length) { lines.push(Object.assign(base, { key: list.length ? list[0].key : r.key, broker: r.broker, qty: 0, pps: 0, sale: r.proceeds, gain: r.pl, std: r.pl, parts: [], photo: 0, missingQty: 0, noTx: true })); return; }
-    const qty = sum('qty'), sale = sum('sale');
-    lines.push(Object.assign(base, { ticker: ok[0].ticker, key: list[list.length - 1].key, broker: uniq_(list.map(x => x.broker)).join(', '), qty: qty, pps: sale / qty, sale: sale, gain: sum('gain'), std: sum('std'),
+    // stuks zonder aankoop in Transactions: hun deel van verkoop min aankoop uit Old portfolio
+    const qty = sum('qty'), sale = sum('sale'), miss = r.pl * sum('missingQty') / qty;
+    lines.push(Object.assign(base, { ticker: ok[0].ticker, key: list[list.length - 1].key, broker: uniq_(list.map(x => x.broker)).join(', '), qty: qty, pps: sale / qty, sale: sale, gain: sum('gain') + miss, std: sum('std') + miss,
       parts: [].concat(...list.map(x => x.parts.map(p => Object.assign({}, p, { q: p.q * w, gain: p.gain * w, std: p.std * w })))), photo: ok[0].photo, missingQty: sum('missingQty') }));
   };
   rows.filter(r => r.key.slice(0, 4) >= '2026').forEach(r => { const k = r.key.slice(0, 4) + '|' + (sym(r.ticker) || n(r.name)); (groups[k] || (groups[k] = [])).push(r); });
@@ -328,7 +336,12 @@ function linkOld_(rows, sold) {
     g.forEach(r => c.forEach(x => { const d = Math.min(Math.abs(x.sale - r.proceeds), Math.abs(x.net - r.proceeds)) / Math.max(Math.abs(r.proceeds), 1); if (d <= 0.05) pairs.push([d, r, x]); }));
     pairs.sort((a, b) => a[0] - b[0]).forEach(([, r, x]) => { if (!done.has(r) && !used.has(x)) { done.add(r); line(r, [x], 1); } });
     const rest = g.filter(r => !done.has(r)), left = c.filter(x => !used.has(x)), tot = rest.reduce((s, r) => s + r.proceeds, 0);
-    rest.forEach(r => line(r, left, tot ? r.proceeds / tot : 1 / rest.length));
+    if (left.length) rest.forEach(r => line(r, left, tot ? r.proceeds / tot : 1 / rest.length)); else later.push(...rest);
+  });
+  // andere ticker of naam dan in Transactions: enkel koppelen als precies één verkoop van dat jaar hetzelfde bedrag heeft
+  later.forEach(r => {
+    const c = sold.filter(x => !used.has(x) && x.key.slice(0, 4) === r.key.slice(0, 4) && Math.min(Math.abs(x.sale - r.proceeds), Math.abs(x.net - r.proceeds)) <= 0.005 * Math.abs(r.proceeds));
+    line(r, c.length === 1 ? c : [], 1);
   });
   lines.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.row - b.row));
   return { lines: lines, extra: sold.filter(x => !used.has(x)) };
