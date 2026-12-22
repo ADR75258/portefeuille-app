@@ -154,6 +154,22 @@ function readTx(cfg, rows) {
   return out;
 }
 
+/* Bij welke broker zat dit aandeel op die datum? held = meerdere brokers tegelijk, dus niet eenduidig. */
+function holderAt(txs, ticker, date, isDiv) {
+  const all = txs.filter(t => t.ticker === ticker && (t.type === 'buy' || t.type === 'sell')).sort((a, b) => a.date - b.date);
+  const before = all.filter(t => t.date <= date);
+  if (!before.length) { const u = uniq_(all.map(t => t.broker)); return { broker: u.length === 1 ? u[0] : 'Onbekend' }; }
+  if (isDiv) {
+    const held = {};
+    before.forEach(t => { held[t.broker] = (held[t.broker] || 0) + (t.type === 'buy' ? t.qty : -t.qty); });
+    Object.keys(held).forEach(b => { if (held[b] <= 1e-6) delete held[b]; });
+    const n = Object.keys(held);
+    if (n.length === 1) return { broker: n[0] };
+    if (n.length > 1) return { broker: 'Onbekend', held };
+  }
+  return { broker: before[before.length - 1].broker }; // net verkocht voor de uitbetaling, of terugstorting van een transactie
+}
+
 function readSimple(rows, kind, txs) {
   if (!rows.length) return [];
   const h = rows[0];
@@ -168,6 +184,7 @@ function readSimple(rows, kind, txs) {
     });
   } else if (kind === 'div') {
     const cD = col(h, DATE_RE) || 1, cN = col(h, /netto|net$/) || 2, cG = col(h, /gross|bruto/) || 3, cT = col(h, /^type\b/) || 5, cS = col(h, /^(stock|aandeel|name|naam)\b/) || 6;
+    const cB = col(h, /^broker$/), amb = [];
     const byName = {};
     txs.forEach(t => { if (t.name && t.ticker) byName[norm(t.name)] = t; });
     const find = n => {
@@ -185,9 +202,20 @@ function readSimple(rows, kind, txs) {
       const isDiv = !ty || /divid/i.test(ty);
       if (!isDiv) { net = net || gross; gross = net; }      // terugstorting makelaarsloon: geen bronheffing
       else { if (!gross) gross = net; if (!net) net = gross; }
-      out.push({ row: i + 2, date: d, key: key_(d), type: 'dividend', broker: m ? m.broker : 'Onbekend',
+      const own = String((cB && r[cB - 1]) || '').trim() || (/bolero|saxo/i.exec(stock + ' ' + ty) || [''])[0];
+      const hb = own ? { broker: own } : m ? holderAt(txs, m.ticker, d, isDiv) : { broker: 'Onbekend' };
+      if (hb.held) amb.push({ i: out.length, tk: m.ticker, date: d, net, held: hb.held });
+      out.push({ row: i + 2, date: d, key: key_(d), type: 'dividend', broker: hb.broker,
         ticker: m ? m.ticker : '', name: (stock || ty || 'Onbekend') + (isDiv ? '' : ' (' + ty + ')'),
         qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: Math.max(0, gross - net), amount: gross, dividendGross: true });
+    });
+    // aandeel bij meerdere brokers: twee uitkeringen kort na elkaar -> grootste bedrag bij de broker met de meeste stuks
+    amb.forEach(a => {
+      if (a.done) return;
+      const g = amb.filter(x => !x.done && x.tk === a.tk && Math.abs(x.date - a.date) <= 20 * 864e5);
+      const names = Object.keys(a.held).sort((x, y) => a.held[y] - a.held[x]);
+      if (g.length !== names.length || uniq_(names.map(n => a.held[n])).length !== names.length) return;
+      g.sort((x, y) => y.net - x.net).forEach((x, n) => { out[x.i].broker = names[n]; x.done = true; });
     });
   } else if (kind === 'old') {
     /* Old portfolio: winst per rij = verkoopbedrag (kolom F) min aankoopbedrag (kolom E) */
@@ -336,7 +364,7 @@ async function readAll() {
   const trades = txs.slice();
   const extra = []
     .concat(map.dep ? mergeBrokers(readSimple(V(map.dep), 'dep', trades), label, spell.dep) : [])
-    .concat(map.div ? readSimple(V(map.div), 'div', trades) : []);
+    .concat(map.div ? mergeBrokers(readSimple(V(map.div), 'div', trades), label, {}) : []);
   const all = txs.filter(t => !(map.div && t.type === 'dividend') && !(map.dep && (t.type === 'deposit' || t.type === 'withdrawal'))).concat(extra);
   ls.set('brokerSpell', spell);
   all.sort((a, b) => a.date - b.date || a.row - b.row);
@@ -496,6 +524,8 @@ export const api = {
       }
       return { price, cur, eurRate: r, chg: qq.price ? qq.chg : null, name: qq.name || '' };
     };
+    const noB = txs.filter(x => x.type === 'dividend' && x.broker === 'Onbekend');
+    if (noB.length) warn.unshift('Dividend zonder eenduidige broker, telt enkel mee onder Totaal: ' + uniq_(noB.map(x => x.name)).join(', ') + '.');
     const brokers = uniq_(txs.filter(x => x.broker !== 'Onbekend').map(x => x.broker));
     const scopes = { ALL: calc_(txs, px, meta, warn) };
     brokers.forEach(b => { scopes[b] = calc_(txs.filter(x => x.broker === b), px, meta, []); });
