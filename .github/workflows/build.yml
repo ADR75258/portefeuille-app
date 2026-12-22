@@ -71,9 +71,10 @@ jobs:
       - name: Updatebestanden maken
         run: |
           cd www && zip -qr ../www.zip . && cd ..
+          SHA=$(sha256sum www.zip | cut -d" " -f1)
           BASE="https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}"
           cat > version.json <<EOF
-          {"web": ${{ github.run_number }}, "apk": $APK_VERSION, "apkUrl": "$BASE/portefeuille.apk", "zipUrl": "$BASE/www.zip"}
+          {"web": ${{ github.run_number }}, "apk": $APK_VERSION, "apkUrl": "$BASE/portefeuille.apk", "zipUrl": "$BASE/www.zip", "sha256": "$SHA"}
           EOF
 
       - uses: softprops/action-gh-release@v2
