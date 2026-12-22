@@ -60,7 +60,7 @@ async function checkUpdates() {
     updating = true;
     say('Nieuwe versie ' + latest.web + ' wordt geladen…', 60000);
     try {
-      const v = await CapacitorUpdater.download({ url: latest.zipUrl, version: String(latest.web) });
+      const v = await CapacitorUpdater.download({ url: latest.zipUrl, version: String(latest.web), checksum: latest.sha256 || '' });
       say('Nieuwe versie geïnstalleerd, de app herstart…', 4000);
       await CapacitorUpdater.set(v); // herlaadt de app met de nieuwe versie
     } catch (e) {
