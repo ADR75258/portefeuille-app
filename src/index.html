@@ -259,12 +259,16 @@ h3{font-size:15px;margin:0 0 10px}
     <section id="tab-tx" hidden>
       <div class="sect-h"><h2>Meerwaardetaks</h2><select class="sm" id="txYear" aria-label="Jaar"></select></div>
       <div class="card hero" style="margin:0 0 12px;border-radius:14px;padding:16px 18px" id="txHero"></div>
+      <div class="kpis" id="txKpis" style="margin-bottom:12px"></div>
+      <div class="sect-h"><h2 style="font-size:15px" id="txRealH">Gerealiseerd</h2></div>
       <div class="card" id="txCalc"></div>
+      <div class="card"><b>Verkopen</b><div class="list" id="txList"></div></div>
       <div class="card" id="txEx"></div>
-      <div class="card" id="txLatent"></div>
-      <div class="sect-h"><h2 style="font-size:15px">Verkopen</h2></div>
-      <div class="card"><div class="list" id="txList"></div></div>
-      <div class="card" id="txSet"></div>
+      <div id="txOpen">
+        <div class="sect-h"><h2 style="font-size:15px">Ongerealiseerd (vandaag)</h2></div>
+        <div class="card" id="txOpenCalc"></div>
+        <div class="card"><b>Wat je nog bezit</b><div class="list" id="txOpenList"></div></div>
+      </div>      <div class="card" id="txSet"></div>
       <div class="hint" style="margin:0 4px 12px">10% op de meerwaarden van alle rekeningen samen, van 1 januari tot 31 december, zonder kosten of beurstaks. Minderwaarden tellen enkel mee in hetzelfde jaar. De oudste stuks worden eerst verkocht (FIFO), per broker apart. Gekocht vóór 2026: de koers op 31/12/2025 is het startpunt. Tot eind 2030 mag je hogere gemiddelde aankoopprijs de winst tot nul verlagen, maar geen minderwaarde opleveren. Je belegt met opt-out: je broker houdt niets in en je geeft alles zelf aan. Dit is een schatting, geen belastingadvies.</div>
     </section>
     <!-- Toevoegen -->
@@ -620,6 +624,7 @@ function openPosition(tk) {
   openModal();
   $('mClose').onclick = closeModal;
   $('mSave').onclick = function () {
+    if (unclear($('mPhoto').value)) { toast(UNCLEAR, 6000); return; }
     var btn = this; btn.disabled = true;
     var yChanged = $('mYahoo').value.trim() !== (p.yahoo || '');
     call('saveMeta', S.token, tk, { yahoo: $('mYahoo').value, photo: $('mPhoto').value })
@@ -846,18 +851,28 @@ function renderTax() {
   var Y = T.years.find(function (y) { return String(y.year) === sel.value; }) || T.years[0];
   $('txHero').innerHTML = '<div class="lbl">Te betalen meerwaardetaks ' + Y.year + '</div><div class="big">' + eur(Y.tax) + '</div>' +
     '<div class="sub">' + (Y.taxable > 0 ? '10% op ' + eur(Y.taxable) + ' boven je vrijstelling' : 'Nog ' + eur(Y.remaining) + ' vrijstelling over') + '</div>';
-  $('txCalc').innerHTML = '<b>Berekening ' + Y.year + '</b>' +
-    kvRow('Meerwaarden', eur(Y.gains), Y.gains ? 'pos' : '') + kvRow('Minderwaarden', eurS(-Y.losses), Y.losses ? 'neg' : '') +
-    kvRow('Resultaat van alle rekeningen', eurS(Y.result), cls(Y.result)) + kvRow('Vrijstelling', eur(Y.exempt)) +
+  var now = String(Y.year) === S.data.today.slice(0, 4), O = T.open;
+  $('txKpis').innerHTML = kpiHtml([['Gerealiseerd ' + Y.year, eurS(Y.result), cls(Y.result)]].concat(now ? [['Ongerealiseerd vandaag', eurS(O.result), cls(O.result)]] : []));
+  $('txRealH').textContent = 'Gerealiseerd in ' + Y.year;
+  $('txCalc').innerHTML = '<b>Berekening van de taks</b>' +
+    kvRow('Gerealiseerde meerwaarden', eur(Y.gains), Y.gains ? 'pos' : '') + kvRow('Gerealiseerde minderwaarden', eurS(-Y.losses), Y.losses ? 'neg' : '') +
+    kvRow('Gerealiseerd resultaat', eurS(Y.result), cls(Y.result)) + kvRow('Vrijstelling', eur(Y.exempt)) +
     kvRow('Belastbaar', eur(Y.taxable)) + kvRow('Taks (10%)', eur(Y.tax)) +
     (Y.histCut > 0.005 ? '<div class="hint" style="margin:10px 0 0">Door je hogere aankoopprijs van vóór 2026 telt ' + eur(Y.histCut) + ' meerwaarde niet mee. Je broker houdt daar geen rekening mee: die aankoopprijs moet je zelf bewijzen in je aangifte.</div>' : '');
   $('txEx').innerHTML = '<b>Vrijstelling ' + Y.year + '</b>' +
     kvRow('Overgedragen uit vorige jaren', eur(Y.carry)) + kvRow('Basisvrijstelling', eur(Y.base)) + kvRow('Totaal', eur(Y.exempt)) +
     kvRow('Gebruikt van overgedragen', eur(Y.usedCarry)) + kvRow('Gebruikt van basis', eur(Y.usedBase)) + kvRow('Nog over', eur(Y.remaining), 'pos') +
     kvRow('Naar ' + (Y.year + 1) + ' over te dragen', eur(Y.nextCarry)) +
-    '<div class="hint" style="margin:10px 0 0">' + (String(Y.year) === S.data.today.slice(0, 4) ? 'Voorlopig, tot 31 december. ' : '') + 'Je overgedragen vrijstelling gaat er altijd eerst af. Van de eerste € 1.000 van je basisvrijstelling gaat wat je niet gebruikt mee naar het volgende jaar, 5 jaar lang.</div>';
-  $('txLatent').hidden = String(Y.year) !== S.data.today.slice(0, 4);
-  $('txLatent').innerHTML = '<div class="kv" style="border:0;padding:0"><span>Fiscale meerwaarde als je vandaag alles verkoopt</span><b class="' + cls(T.latent) + '">' + eurS(T.latent) + '</b></div>';
+    '<div class="hint" style="margin:10px 0 0">' + (now ? 'Voorlopig, tot 31 december. ' : '') + 'Je overgedragen vrijstelling gaat er altijd eerst af. Van de eerste € 1.000 van je basisvrijstelling gaat wat je niet gebruikt mee naar het volgende jaar, 5 jaar lang.</div>';
+  $('txOpen').hidden = !now;
+  $('txOpenCalc').innerHTML = kvRow('Ongerealiseerde meerwaarden', eur(O.gains), O.gains ? 'pos' : '') + kvRow('Ongerealiseerde minderwaarden', eurS(-O.losses), O.losses ? 'neg' : '') +
+    kvRow('Ongerealiseerd resultaat', eurS(O.result), cls(O.result)) + kvRow('Taks ' + Y.year + ' als je vandaag alles verkoopt', eur(O.taxIfAll)) +
+    '<div class="hint" style="margin:10px 0 0">Hierop betaal je nu niets: het telt pas mee als je verkoopt. Dit wijkt af van Niet-gerealiseerd op Overzicht, want hier is de koers op 31/12/2025 het startpunt en tellen kosten niet mee.' +
+    (O.noPrice.length ? ' Zonder koers, niet meegerekend: ' + esc(O.noPrice.map(nameOf).join(', ')) + '.' : '') + '</div>';
+  $('txOpenList').innerHTML = O.list.length ? O.list.map(function (s, i) {
+    return '<button class="row" data-i="' + i + '"><div><div class="n">' + esc(nameOf(s.ticker)) + '</div><div class="s">' + esc(s.broker) + ' · ' + nf4.format(s.qty) + ' st · nu ' + eur(s.value) + '</div></div>' +
+      '<div class="r"><div class="v ' + cls(s.gain) + '">' + eurS(s.gain) + '</div></div></button>';
+  }).join('') : '<div class="empty">Geen posities.</div>';
   $('txList').innerHTML = Y.sales.length ? Y.sales.map(function (s, i) {
     return '<button class="row" data-i="' + i + '"><div><div class="n">' + esc(nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + ' · ' + esc(s.broker) + ' · ' + nf4.format(s.qty) + ' st<br>verkocht voor ' + eur(s.sale) + '</div></div>' +
       '<div class="r"><div class="v ' + cls(s.gain) + '">' + eurS(s.gain) + '</div></div></button>';
@@ -866,8 +881,10 @@ function renderTax() {
     '<label class="fld"><span>Basisvrijstelling vanaf ' + Y.year + ' (wordt geïndexeerd)</span><input id="txBase" type="text" inputmode="decimal" value="' + nf2.format(Y.base).replace(/,00$/, '') + '"></label>' +
     '<button class="btn s" id="txSave">Opslaan</button>';
   $('txSave').onclick = function () {
+    var b = pnum($('txBase').value);
+    if (b < 10000) { toast('De basisvrijstelling is minstens € 10.000.'); return; }
     this.disabled = true;
-    call('saveTaxSettings', S.token, { year: Y.year, base: pnum($('txBase').value) })
+    call('saveTaxSettings', S.token, { year: Y.year, base: b })
       .then(function () { toast('Opgeslagen.'); return load(true); }).catch(function (e) { toast(msg(e)); });
   };
 }
@@ -875,23 +892,31 @@ $('txYear').onchange = renderTax;
 $('txList').addEventListener('click', function (e) {
   var b = e.target.closest('.row'); if (!b) return;
   var Y = S.data.tax.years.find(function (y) { return String(y.year) === $('txYear').value; });
-  var s = Y.sales[Number(b.getAttribute('data-i'))];
-  $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px;margin-bottom:2px">' + esc(nameOf(s.ticker)) + '</h3><div class="mut" style="margin-bottom:12px">' + esc(s.ticker) + ' · ' + esc(s.broker) + ' · ' + dfmt(s.key) + '</div>' +
-    kvRow('Verkoopprijs per stuk', eur(s.pps)) +
+  taxModal(Y.sales[Number(b.getAttribute('data-i'))]);
+});
+$('txOpenList').addEventListener('click', function (e) {
+  var b = e.target.closest('.row'); if (b) taxModal(S.data.tax.open.list[Number(b.getAttribute('data-i'))]);
+});
+/* Detail van een verkoop (met datum) of van een positie die je nog bezit */
+function taxModal(s) {
+  var what = s.key ? 'Gerealiseerd' : 'Ongerealiseerd';
+  $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px;margin-bottom:2px">' + esc(nameOf(s.ticker)) + '</h3><div class="mut" style="margin-bottom:12px">' + esc(s.ticker) + ' · ' + esc(s.broker) + ' · ' + (s.key ? 'verkocht op ' + dfmt(s.key) : 'nog in bezit') + '</div>' +
+    kvRow(s.key ? 'Verkoopprijs per stuk' : 'Koers vandaag per stuk', eur(s.pps)) +
     s.parts.map(function (x) {
       return '<div class="kv"><span>' + nf4.format(x.q) + ' st, gekocht op ' + dfmt(x.k) + '<br>startpunt ' + eur(x.start) + ' (' + esc(x.how) + ')</span><b class="' + cls(x.gain) + '">' + eurS(x.gain) + '</b></div>';
     }).join('') +
-    kvRow('Fiscale meer- of minderwaarde', eurS(s.gain), cls(s.gain)) +
+    kvRow(what + (s.gain < 0 ? 'e minderwaarde' : 'e meerwaarde'), eurS(s.gain), cls(s.gain)) +
     (s.missingQty ? '<div class="hint neg" style="margin:10px 0">Van ' + nf4.format(s.missingQty) + ' stuks vind ik geen aankoop bij ' + esc(s.broker) + '. Ze zijn niet meegerekend.</div>' : '') +
     '<div class="hint" style="margin:12px 0 10px">Klopt de koers op 31/12/2025 niet? Vul hieronder de koers van je broker in, in euro.</div>' +
     photoField(s.ticker, s.photo) + '<button class="btn p" id="mSave">Opslaan</button><button class="btn s" id="mClose">Sluiten</button>';
   openModal();
   $('mClose').onclick = closeModal;
   $('mSave').onclick = function () {
+    if (unclear($('mPhoto').value)) { toast(UNCLEAR, 6000); return; }
     this.disabled = true;
     call('saveMeta', S.token, s.ticker, { photo: $('mPhoto').value }).then(function () { closeModal(); toast('Opgeslagen.'); return load(true); }).catch(function (e) { toast(msg(e)); });
   };
-});
+}
 /* Toevoegen */
 var TYPE_L = { buy: 'Aankoop', sell: 'Verkoop', dividend: 'Dividend', deposit: 'Storting', withdrawal: 'Opname' };
 var F = {
@@ -911,8 +936,12 @@ var BY = {
 BY.sell = BY.buy; BY.withdrawal = BY.deposit;
 var LBL = { dividend: { qty: 'Aantal aandelen', price: 'Dividend per aandeel', amount: 'Bruto dividendbedrag' } };
 
-function pnum(v) { v = String(v || '').replace(/\s/g, ''); if (!v) return 0; if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isFinite(n) ? n : 0; }
-
+/* Bedrag lezen zoals we het in België schrijven: 10.000 = tienduizend, 1.500,50 = duizend vijfhonderd en een half */
+function pdec(v) { v = String(v || '').replace(/[\s€]/g, ''); if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function pnum(v) { v = String(v || '').replace(/[\s€]/g, ''); return pdec(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v) ? v.replace(/\./g, '') : v); }
+/* 12.345 bij een aantal of koers kan 12 duizend of 12,345 zijn: niet gokken */
+function unclear(v) { return /^[1-9]\d{0,2}\.\d{3}$/.test(String(v || '').replace(/[\s€]/g, '')); }
+var UNCLEAR = 'Aantal of koers is onduidelijk: schrijf 1500 voor vijftienhonderd of 1,5 voor anderhalf, zonder punt.';
 function renderAdd() {
   var d = S.data, av = d.typesAvailable.filter(function (t) { return TYPE_L[t]; });
   if (av.indexOf(S.addType) < 0) S.addType = av[0] || 'buy';
@@ -987,15 +1016,17 @@ function tickerLookup(v) {
 $('addFields').addEventListener('change', addUpdate);
 $('addSave').onclick = function () {
   var ty = S.addType, tx = { type: ty };
-  Object.keys(F).forEach(function (k) { tx[k] = fv(k); });
+  // getallen hier al omzetten, zodat in je sheet komt wat het scherm toont
+  Object.keys(F).forEach(function (k) { var v = fv(k); tx[k] = F[k].t === 'num' && v ? (k === 'fx' || k === 'tobPct' ? pdec(v) : pnum(v)) : v; });
   if (fv('currency') === 'EUR') tx.fx = '';
   var err = '';
   if (!tx.date) err = 'Vul een datum in.';
   else if (!tx.broker) err = 'Vul de broker in.';
   else if ((ty === 'buy' || ty === 'sell') && !tx.ticker) err = 'Vul de ticker in.';
-  else if ((ty === 'buy' || ty === 'sell') && !(pnum(tx.qty) > 0 && pnum(tx.price) > 0)) err = 'Vul aantal en koers in.';
-  else if (ty === 'dividend' && !(pnum(tx.amount) > 0 || pnum(tx.qty) * pnum(tx.price) > 0)) err = 'Vul het dividendbedrag in.';
-  else if ((ty === 'deposit' || ty === 'withdrawal') && !(pnum(tx.amount) > 0)) err = 'Vul het bedrag in.';
+  else if (unclear(fv('qty')) || unclear(fv('price'))) err = UNCLEAR;
+  else if ((ty === 'buy' || ty === 'sell') && !(tx.qty > 0 && tx.price > 0)) err = 'Vul aantal en koers in.';
+  else if (ty === 'dividend' && !(tx.amount > 0 || tx.qty * tx.price > 0)) err = 'Vul het dividendbedrag in.';
+  else if ((ty === 'deposit' || ty === 'withdrawal') && !(tx.amount > 0)) err = 'Vul het bedrag in.';
   else if (tx.ticker && !/^[A-Z0-9.\-]+(:[A-Z0-9.\-]+)?$/i.test(tx.ticker)) err = 'Gebruik het Google-formaat, bv. EPA:CW8.';
   if (err) { $('addErr').textContent = err; return; }
   var btn = this; btn.disabled = true; busy(true);

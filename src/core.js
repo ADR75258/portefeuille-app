@@ -257,13 +257,16 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn) {
   });
   snap();
 
-  // latente fiscale meerwaarde op je huidige posities
-  let latent = 0;
-  const today = key_(new Date());
+  // ongerealiseerd: wat je nu nog bezit, tegen de koers van vandaag
+  const today = key_(new Date()), open = [], noPrice = [];
   Object.keys(lots).forEach(id => {
+    if (!lots[id].length) return;
     const tk = id.slice(id.indexOf('|') + 1), p = px(tk);
-    if (p.price) lots[id].forEach(lot => { latent += fiscal(lot, p.price * p.eurRate, today, tk).gain; });
+    if (!p.price) { noPrice.push(tk); return; }
+    const pps = p.price * p.eurRate, ps = lots[id].map(lot => fiscal(lot, pps, today, tk)), qty = ps.reduce((s, x) => s + x.q, 0);
+    open.push({ ticker: tk, broker: id.slice(0, id.indexOf('|')), qty: qty, pps: pps, value: qty * pps, gain: ps.reduce((s, x) => s + x.gain, 0), parts: ps, photo: Number((meta[tk] || {}).photo) || 0 });
   });
+  open.sort((a, b) => b.gain - a.gain);
   Object.keys(missing).forEach(tk => warn.push('Geen koers op 31/12/2025 voor ' + tk + ': voor de meerwaardetaks is de aankoopprijs gebruikt. Vul de koers in bij de positie of bij de verkoop op de pagina Taks.'));
 
   const last = Math.max(Number(today.slice(0, 4)), ...Object.keys(years).map(Number));
@@ -271,7 +274,7 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn) {
   let base = BASE_EXEMPT, pots = []; // overgedragen vrijstelling per jaar van herkomst, oudste eerst
   for (let yr = 2026; yr <= last; yr++) {
     const sales = years[yr] || [];
-    base = Number((cfgTax.base || {})[yr]) || base; // een ingevuld bedrag geldt ook voor de volgende jaren
+    base = Math.max(base, Number((cfgTax.base || {})[yr]) || 0); // indexering: een ingevuld bedrag geldt ook voor de volgende jaren, nooit onder 10.000
     pots = pots.filter(p => yr - p.y <= CARRY_YEARS);
     const gains = sales.reduce((s, x) => s + Math.max(0, x.gain), 0), losses = sales.reduce((s, x) => s + Math.max(0, -x.gain), 0);
     const result = gains - losses, net = Math.max(0, result);
@@ -288,6 +291,9 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn) {
       usedCarry: usedCarry, usedBase: usedBase, added: added, nextCarry: next, taxable: taxable, tax: taxable * TAX_RATE,
       remaining: Math.max(0, exempt - net), histCut: sales.reduce((s, x) => s + x.std - x.gain, 0), sales: sales.slice().reverse() });
   }
-  return { years: out.reverse(), latent: latent, rate: TAX_RATE };
+  const uGains = open.reduce((s, x) => s + Math.max(0, x.gain), 0), uLosses = open.reduce((s, x) => s + Math.max(0, -x.gain), 0);
+  const now = out.find(y => String(y.year) === today.slice(0, 4));
+  const ifAll = now ? Math.max(0, now.result + uGains - uLosses - now.exempt) * TAX_RATE : 0; // taks als je vandaag alles verkoopt
+  return { years: out.reverse(), rate: TAX_RATE, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
 }
 function uniq_(a) { const s = {}; return a.filter(x => x && !s[x] && (s[x] = true)); }
