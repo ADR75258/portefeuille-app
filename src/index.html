@@ -718,7 +718,7 @@ function renderClosed(sc) {
   $('clKpis').innerHTML = kpiHtml([['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Verkoopbedrag', eur(proc)]]);
   var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
   $('clList').innerHTML = list.length ? list.map(function (s) {
-    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(s.old ? s.name : nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + (s.old ? ' · aankoop ' + eur(s.basis) : ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur)) + (showB && s.broker !== 'Onbekend' ? ' · ' + esc(s.broker) : '') + '</div></div>' +
+    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(s.old ? s.name : nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + (s.old ? ' · aankoop ' + eur(s.basis) : ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur)) + (showB ? ' · ' + esc(s.broker === 'Onbekend' ? 'broker onbekend' : s.broker) : '') + '</div></div>' +
       '<div class="r"><div class="v ' + cls(s.pl) + '">' + eurS(s.pl) + '</div><div class="s">' + pct(s.basis ? s.pl / s.basis : 0) + ' · ' + (s.old ? 'verkoop ' : '') + eur(s.proceeds) + '</div></div></div>';
   }).join('') : '<div class="empty">Geen verkopen in deze periode.</div>';
 }
