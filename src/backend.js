@@ -154,6 +154,45 @@ function readTx(cfg, rows) {
   return out;
 }
 
+/* Kolommen van het dividendtabblad. Kijkt eerst naar de inhoud: twee kolommen kunnen allebei "Type" heten
+   (dividend/terugstorting en aandeel/ETF) en er kunnen kolommen tussengevoegd zijn. */
+const KIND_ETF = /^\s*(etf|etc|tracker|fonds|fund)('?s|en)?\s*$/i, KIND_ST = /^\s*(aandeel|aandelen|stock|share|equity)s?\s*$/i;
+const kindOf = v => (KIND_ETF.test(v) ? 'ETF' : KIND_ST.test(v) ? 'Aandelen' : '');
+function divCols(rows) {
+  const h = rows[0] || [];
+  const c = { date: col(h, DATE_RE) || 1, net: col(h, /netto|net$/) || 2, gross: col(h, /gross|bruto/) || 3 };
+  const data = rows.slice(1).filter(r => cellDate(r[c.date - 1]));
+  const width = Math.max(h.length, ...data.map(r => r.length), 0);
+  const used = () => Object.keys(c).map(k => c[k]);
+  const vals = i => data.map(r => String(r[i - 1] == null ? '' : r[i - 1]).trim()).filter(Boolean);
+  const byContent = ok => { // kolom waarvan de ingevulde cellen overwegend passen
+    let best = 0, score = 0.6;
+    for (let i = 1; i <= width; i++) {
+      if (used().includes(i)) continue;
+      const v = vals(i), s = v.length ? v.filter(ok).length / v.length : 0;
+      if (s >= score && s > 0 && (!best || s > score)) { best = i; score = s; }
+    }
+    return best;
+  };
+  const byHead = re => { for (let i = 1; i <= h.length; i++) if (!used().includes(i) && re.test(norm(h[i - 1]))) return i; return 0; };
+  c.kind = byContent(v => !!kindOf(v));
+  c.type = byContent(v => /divid|terugst|refund|makelaar/i.test(v)) || byHead(/^type\b/) || (used().includes(5) ? 0 : 5);
+  c.broker = byHead(/^broker\b/) || byContent(v => /^(bolero|saxo)( bank)?$/i.test(v));
+  c.delta = byHead(/delta|verschil|difference/) || (used().includes(4) ? 0 : 4);
+  c.name = byHead(/^(stock|aandeel|name|naam)\b/);
+  if (!c.name) { // tekstkolom met de meeste verschillende waarden
+    let most = 0;
+    for (let i = 1; i <= width; i++) {
+      if (used().includes(i)) continue;
+      const n = uniq_(vals(i).filter(v => /[a-z]/i.test(v))).length;
+      if (n > most) { most = n; c.name = i; }
+    }
+  }
+  if (!c.name) c.name = used().includes(6) ? 0 : 6;
+  if (!c.kind) c.kind = byHead(/etf|^type\b/);
+  return c;
+}
+
 /* Bij welke broker zat dit aandeel op die datum? held = meerdere brokers tegelijk, dus niet eenduidig. */
 function holderAt(txs, ticker, date, isDiv) {
   const all = txs.filter(t => t.ticker === ticker && (t.type === 'buy' || t.type === 'sell')).sort((a, b) => a.date - b.date);
@@ -183,8 +222,7 @@ function readSimple(rows, kind, txs) {
         ticker: '', name: '', qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: 0, amount: Math.abs(a) });
     });
   } else if (kind === 'div') {
-    const cD = col(h, DATE_RE) || 1, cN = col(h, /netto|net$/) || 2, cG = col(h, /gross|bruto/) || 3, cT = col(h, /^type\b/) || 5, cS = col(h, /^(stock|aandeel|name|naam)\b/) || 6;
-    const cB = col(h, /^broker$/) || col(h, /^broker\b/), amb = [];
+    const D = divCols(rows), cD = D.date, cN = D.net, cG = D.gross, cT = D.type, cS = D.name, cB = D.broker, amb = [];
     const byName = {};
     txs.forEach(t => { if (t.name && t.ticker) byName[norm(t.name)] = t; });
     const find = n => {
@@ -206,7 +244,7 @@ function readSimple(rows, kind, txs) {
       const own = String((cB && r[cB - 1]) || '').trim() || (/bolero|saxo/i.exec(stock + ' ' + ty) || [''])[0];
       const hb = own ? { broker: own } : m ? holderAt(txs, m.ticker, d, isDiv) : { broker: 'Onbekend' };
       if (hb.held) amb.push({ i: out.length, tk: m.ticker, date: d, net, held: hb.held });
-      out.push({ row: i + 2, date: d, key: key_(d), type: 'dividend', broker: hb.broker, refund: !isDiv, noGross, noNet, stock,
+      out.push({ row: i + 2, date: d, key: key_(d), type: 'dividend', broker: hb.broker, refund: !isDiv, noGross, noNet, stock, ownKind: D.kind ? kindOf(String(r[D.kind - 1] || '')) : '',
         ticker: m ? m.ticker : '', name: (stock || ty || 'Onbekend') + (isDiv ? '' : ' (' + ty + ')'),
         qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: Math.max(0, gross - net), amount: gross, dividendGross: true });
     });
@@ -509,7 +547,7 @@ export const api = {
     // aandeel of ETF per dividend: eerst Transactions, anders Old portfolio
     const oldKind = {};
     ((old && old.sales) || []).forEach(s => { if (s.kind !== 'Onbekend') { if (s.ticker) oldKind[s.ticker] = s.kind; if (s.name) oldKind[norm(s.name)] = s.kind; } });
-    txs.forEach(x => { if (x.type === 'dividend') x.dkind = kind[x.ticker] || oldKind[x.ticker] || oldKind[norm(x.stock || x.name)] || 'Onbekend'; });
+    txs.forEach(x => { if (x.type === 'dividend') x.dkind = x.ownKind || kind[x.ticker] || oldKind[x.ticker] || oldKind[norm(x.stock || x.name)] || 'Onbekend'; });
     const meta = {};
     tickers.forEach(tk => { meta[tk] = Object.assign({}, meta0[tk] || {}); if (!meta[tk].sector && kind[tk]) meta[tk].sector = kind[tk]; });
     const live = await quotes(tickers, meta0);
@@ -605,18 +643,23 @@ export const api = {
     }
     if (ty === 'dividend') {
       if (!map.div) throw new Error('Geen tabblad met dividenden gevonden.');
-      const h = (await getValues([map.div]))[0][0] || [];
+      const [rows, tr] = await getValues([map.div, cfg.sheet]);
+      const D = divCols(rows); // zelfde kolommen als bij het lezen
       const gross = n(tx.amount) || n(tx.qty) * n(tx.price), rv = n(tx.rv) || 0;
-      const v = {};
-      const cD = col(h, DATE_RE) || 1, cB = col(h, /^broker$/) || col(h, /^broker\b/); // zelfde kolommen als bij het lezen
-      v[cD] = dateF;
-      v[col(h, /netto|net$/) || 2] = Math.round((gross - rv) * 100) / 100;
-      v[col(h, /gross|bruto/) || 3] = gross;
-      const cV = col(h, /delta|verschil|difference/) || 4;
-      if (v[cV] === undefined && cV !== cB) v[cV] = Math.round(rv * 100) / 100;
-      v[col(h, /^type\b/) || 5] = 'Dividend';
-      v[col(h, /^(stock|aandeel|name|naam)\b/) || 6] = tx.name || tx.ticker;
-      if (cB) v[cB] = sheetBroker('div', tx.broker);
+      const v = {}, cD = D.date;
+      v[D.date] = dateF;
+      v[D.net] = Math.round((gross - rv) * 100) / 100;
+      v[D.gross] = gross;
+      if (D.delta) v[D.delta] = Math.round(rv * 100) / 100;
+      if (D.type) v[D.type] = 'Dividend';
+      if (D.name) v[D.name] = tx.name || tx.ticker;
+      if (D.broker) v[D.broker] = sheetBroker('div', tx.broker);
+      if (D.kind) { // aandeel of ETF volgens Transactions, in de schrijfwijze van deze kolom; onbekend = leeg
+        const own = readTx(cfg, tr).filter(t => t.kind && (t.ticker === String(tx.ticker || '').trim().toUpperCase() || (tx.name && norm(t.name) === norm(tx.name)))).pop();
+        const k = own ? (/etf/i.test(own.kind) ? 'ETF' : 'Aandelen') : '';
+        const seen = rows.slice(1).map(r => String(r[D.kind - 1] || '').trim()).filter(x => k && kindOf(x) === k);
+        if (k) v[D.kind] = seen.pop() || (k === 'ETF' ? 'ETF' : 'Aandeel');
+      }
       return appendRow(map.div, cD, v);
     }
     throw new Error('Onbekend type.');
