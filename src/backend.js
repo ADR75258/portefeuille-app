@@ -237,6 +237,23 @@ async function quotes(tickers, meta) {
   return { q, fx: fxNow };
 }
 
+/* ---------------- brokers: verschillende schrijfwijzen samenvoegen ---------------- */
+function brokerKey(b) {
+  const k = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return /bolero/.test(k) ? 'bolero' : /saxo/.test(k) ? 'saxo' : k;
+}
+/* Past t.broker aan naar één naam per broker en onthoudt per tabblad de laatst gebruikte schrijfwijze. */
+function mergeBrokers(list, label, spell) {
+  list.forEach(t => {
+    const k = brokerKey(t.broker);
+    if (!k || t.broker === 'Onbekend') return;
+    spell[k] = t.broker;
+    t.broker = label[k] || (label[k] = t.broker);
+  });
+  return list;
+}
+function sheetBroker(tab, b) { return ((ls.get('brokerSpell', {}) || {})[tab] || {})[brokerKey(b)] || b; }
+
 /* ---------------- alles inlezen ---------------- */
 async function readAll() {
   const info = await sheetList();
@@ -256,12 +273,14 @@ async function readAll() {
   const want = [cfg.sheet, map.dep, map.div, map.old].filter(Boolean);
   const vals = await getValues(want);
   const V = t => (t ? vals[want.indexOf(t)] || [] : []);
-  const txs = readTx(cfg, V(cfg.sheet));
+  const label = { bolero: 'Bolero', saxo: 'Saxo' }, spell = { tx: {}, dep: {} };
+  const txs = mergeBrokers(readTx(cfg, V(cfg.sheet)), label, spell.tx);
   const trades = txs.slice();
   const extra = []
-    .concat(map.dep ? readSimple(V(map.dep), 'dep', trades) : [])
+    .concat(map.dep ? mergeBrokers(readSimple(V(map.dep), 'dep', trades), label, spell.dep) : [])
     .concat(map.div ? readSimple(V(map.div), 'div', trades) : []);
   const all = txs.filter(t => !(map.div && t.type === 'dividend') && !(map.dep && (t.type === 'deposit' || t.type === 'withdrawal'))).concat(extra);
+  ls.set('brokerSpell', spell);
   all.sort((a, b) => a.date - b.date || a.row - b.row);
   const old = map.old ? readSimple(V(map.old), 'old') : null;
   let depSum = null;
@@ -472,7 +491,7 @@ export const api = {
       const put = (c, v) => { if (c && v !== '' && v != null) vals[c] = v; };
       put(C.date, dateF); put(C.type, tv); put(C.ticker, String(tx.ticker).toUpperCase()); put(C.name, tx.name);
       put(C.currency, tx.currency); put(C.fx, tx.currency !== 'EUR' ? n(tx.fx) : ''); put(C.qty, n(tx.qty)); put(C.price, n(tx.price));
-      put(C.fees, n(tx.fees)); put(C.tob, n(tx.tob)); put(C.broker, tx.broker);
+      put(C.fees, n(tx.fees)); put(C.tob, n(tx.tob)); put(C.broker, sheetBroker('tx', tx.broker));
       put(cfg.kindCol, tx.kind);
       if (cfg.tobPctCol && tx.tobPct !== '' && tx.tobPct != null) vals[cfg.tobPctCol] = prev => { const o = num_(prev && prev[cfg.tobPctCol - 1]); return o > 0 && o < 0.05 ? n(tx.tobPct) / 100 : n(tx.tobPct); };
       return appendRow(cfg.sheet, C.date, vals);
@@ -481,7 +500,8 @@ export const api = {
       if (!map.dep) throw new Error('Geen tabblad met stortingen gevonden.');
       const h = (await getValues([map.dep]))[0][0] || [];
       const a = n(tx.amount) * (ty === 'withdrawal' ? -1 : 1);
-      return appendRow(map.dep, col(h, DATE_RE), { [col(h, DATE_RE)]: dateF, [col(h, /amount|bedrag/)]: a, [col(h, /broker/)]: tx.broker });
+      const cD = col(h, DATE_RE) || 1;
+      return appendRow(map.dep, cD, { [cD]: dateF, [col(h, /amount|bedrag/) || 2]: a, [col(h, /broker/) || 3]: sheetBroker('dep', tx.broker) });
     }
     if (ty === 'dividend') {
       if (!map.div) throw new Error('Geen tabblad met dividenden gevonden.');
@@ -543,7 +563,7 @@ async function formulaCols(cfg) {
   return {};
 }
 
-function sig(txs) { return txs.length + ':' + txs.filter(t => t.type === 'buy' || t.type === 'sell').map(t => t.key + t.ticker + t.qty).join('').length; }
+function sig(txs) { return uniq_(txs.map(t => t.broker)).sort().join(',') + ':' + txs.length + ':' + txs.filter(t => t.type === 'buy' || t.type === 'sell').map(t => t.key + t.ticker + t.qty).join('').length; }
 
 /* Waarde-evolutie opbouwen uit transacties + historische slotkoersen (zelfde logica als vroeger). */
 async function rebuildHistory() {
