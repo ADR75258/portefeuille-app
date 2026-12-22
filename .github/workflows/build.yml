@@ -27,6 +27,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle # minder downloads, anders weigert Maven soms (429)
+          cache-dependency-path: package.json
 
       - name: Controleer de sleutel
         env:
@@ -58,7 +60,13 @@ jobs:
           printf "\nallprojects {\n  configurations.all {\n    resolutionStrategy {\n      force 'androidx.browser:browser:1.8.0'\n    }\n  }\n}\n" >> android/build.gradle
 
       - name: APK bouwen
-        run: cd android && ./gradlew assembleRelease --no-daemon
+        run: |
+          cd android
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            [ $i -lt 3 ] && echo "Poging $i mislukt, over 60 seconden opnieuw" && sleep 60
+          done
+          exit 1
 
       - name: APK ondertekenen
         env:
