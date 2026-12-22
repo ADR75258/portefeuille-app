@@ -257,10 +257,19 @@ function readSimple(rows, kind, txs) {
       g.sort((x, y) => y.net - x.net).forEach((x, n) => { out[x.i].broker = names[n]; x.done = true; });
     });
   } else if (kind === 'old') {
-    /* Old portfolio: winst per rij = verkoopbedrag (kolom F) min aankoopbedrag (kolom E) */
+    /* Old portfolio: gerealiseerde W/V = verkoop min aankoop mét kosten (E en G); voor de meerwaardetaks tellen de bedragen
+       zonder makelaarsloon en beurstaks (F en H). Zonder die extra kolommen staan aankoop en verkoop in E en F. */
     const cK = col(h, /^type|etf/) || 3, cY = col(h, /year sold|jaar/) || 1, cT = col(h, /ticker/) || 2, cS = col(h, /^(name|naam)$/) || 4;
-    const cBuy = col(h, /^(buy|aankoop)/) || 5, cSell = col(h, /^(sell|verkoop)/) || 6, cB = col(h, /^broker$/);
     const isAmt = v => typeof v === 'number' || /^[^a-z]*\d[^a-z]*$/i.test(String(v == null ? '' : v).replace(/eur/i, ''));
+    const like = (a, b) => { // liggen twee kolommen dicht bij elkaar (zelfde bedrag met en zonder kosten)?
+      const p = rows.slice(1).filter(r => isAmt(r[a - 1]) && isAmt(r[b - 1]) && num_(r[a - 1]) && num_(r[b - 1]));
+      return p.length > 0 && p.filter(r => Math.abs(num_(r[b - 1]) / num_(r[a - 1]) - 1) <= 0.15).length / p.length >= 0.6;
+    };
+    const wide = like(5, 6) && like(7, 8), exH = re => { for (let i = 1; i <= h.length; i++) if (/zonder|excl|without|w\/o/.test(norm(h[i - 1])) && re.test(norm(h[i - 1]))) return i; return 0; };
+    const xBuy = wide ? 6 : exH(/buy|aankoop|purchase/), xSell = wide ? 8 : exH(/sell|sale|sold|verkoop/);
+    const inc = (re, x) => { for (let i = 1; i <= h.length; i++) if (i !== xBuy && i !== xSell && re.test(norm(h[i - 1]))) return i; return x; };
+    const cBuy = wide ? 5 : inc(/^(buy|aankoop)/, 5), cSell = wide ? 7 : inc(/^(sell|verkoop)/, 6), cB = col(h, /^broker$/);
+    const hasEx = !!(xBuy && xSell), noEx = [];
     let sum = 0, skipped = 0, lastYear = '', filled = 0;
     rows.slice(1).forEach((r, i) => {
       // jaartal staat soms enkel op de eerste lijn van een groep (samengevoegde cellen of een aparte lijn met het jaar)
@@ -269,17 +278,20 @@ function readSimple(rows, kind, txs) {
       if (own) lastYear = own;
       const tk = String(r[cT - 1] || '').trim().toUpperCase(), name = String(r[cS - 1] || '').trim();
       if ((!tk && !name) || r.slice(0, 4).some(x => /^(sub)?tota+l/i.test(String(x || '').trim()))) return; // lege rij of totaalrij
-      const e = r[cBuy - 1], f = r[cSell - 1];
+      const xb = hasEx ? r[xBuy - 1] : '', xs = hasEx ? r[xSell - 1] : '', ex = isAmt(xb) && isAmt(xs);
+      const e = isAmt(r[cBuy - 1]) || !ex ? r[cBuy - 1] : xb, f = isAmt(r[cSell - 1]) || !ex ? r[cSell - 1] : xs;
       if (!isAmt(e) || !isAmt(f)) { if (isAmt(e) || isAmt(f)) skipped++; return; }
       if (!own && lastYear) filled++;
       const basis = num_(e), proceeds = num_(f);
       sum += proceeds - basis;
       const ty = String(r[cK - 1] || '');
-      out.push({ kind: !ty.trim() ? 'Onbekend' : /etf|fonds|fund|tracker/i.test(ty) ? 'ETF' : 'Aandelen', row: i + 2, key: yd ? key_(yd) : own || lastYear, ticker: tk, name: name || tk,
+      if (!ex && (own || lastYear) >= '2026') noEx.push(name || tk);
+      out.push({ ex, xBasis: ex ? num_(xb) : basis, xProceeds: ex ? num_(xs) : proceeds, kind: !ty.trim() ? 'Onbekend' : /etf|fonds|fund|tracker/i.test(ty) ? 'ETF' : 'Aandelen', row: i + 2, key: yd ? key_(yd) : own || lastYear, ticker: tk, name: name || tk,
         broker: (cB && String(r[cB - 1] || '').trim()) || 'Onbekend', basis, proceeds, pl: proceeds - basis, old: true });
     });
     out.sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : b.row - a.row));
-    return { sum, n: out.length, sales: out, skipped, filled };
+    const L = c => String.fromCharCode(64 + c) + ' (' + String(h[c - 1] || 'zonder titel').replace(/\s+/g, ' ').trim() + ')';
+    return { sum, n: out.length, sales: out, skipped, filled, noEx, exCols: hasEx ? [L(xBuy), L(xSell)] : null };
   }
   return out;
 }
@@ -620,7 +632,8 @@ export const api = {
     if (old && old.skipped) warn.push('Old portfolio: ' + old.skipped + ' rij(en) zonder aankoop- of verkoopbedrag niet meegeteld.');
     if (old && old.filled) warn.push('Old portfolio: ' + old.filled + ' lijn(en) zonder jaartal kregen het jaar van de lijn erboven.');
     const photo = await photoPrices(txs, instCur, hist.photo || {}, meta0);
-    const tax = tax_(txs, px, meta, photo, ls.get('tax', {}), warn, old && old.n ? old.sales : null);
+    const tax = tax_(txs, px, meta, photo, ls.get('tax', {}), warn, old && old.n ? old.sales.map(s => Object.assign({}, s, { basis: s.xBasis, proceeds: s.xProceeds, pl: s.xProceeds - s.xBasis })) : null);
+    if (old) { tax.exCols = old.exCols; tax.noEx = old.noEx; }
     const names = {};
     tickers.forEach(tk => {
       const p = scopes.ALL.positions.find(x => x.ticker === tk), tx = txs.find(x => x.ticker === tk && x.name);

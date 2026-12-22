@@ -227,12 +227,15 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
   };
   // gemiddelde aankoopprijs van de stuks die op 31/12/2025 nog in portefeuille zaten
   let snapped = false;
+  const heldThen = []; // bezit op 31/12/2025 per broker
   const snap = () => {
     if (snapped) return;
     snapped = true;
     Object.keys(lots).forEach(id => {
       const q = lots[id].reduce((s, l) => s + l.q, 0), c = lots[id].reduce((s, l) => s + l.q * l.p, 0);
       lots[id].forEach(l => { l.h = c / q; });
+      const tk = id.slice(id.indexOf('|') + 1);
+      if (q > 1e-9) heldThen.push({ ticker: tk, broker: id.slice(0, id.indexOf('|')), qty: q, h: c / q, ph: photoOf(tk) });
     });
   };
 
@@ -261,7 +264,7 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
     sold.push({ key: t.key, name: t.name || '', net: t.qty * pps - ((t.fees || 0) + (t.tob || 0)) * (t.costEur || 1), ticker: t.ticker, broker: t.broker, qty: t.qty, pps: pps, sale: t.qty * pps, gain: sum('gain'), std: sum('std'), parts: ps, photo: Number((meta[t.ticker] || {}).photo) || 0, missingQty: left > 1e-6 ? left : 0 });
   });
   snap();
-  const linked = oldRows ? linkOld_(oldRows, sold) : { lines: sold, extra: [] };
+  const linked = oldRows ? linkOld_(oldRows, sold, fiscal) : { lines: sold, extra: [] };
   // deelverkoop van een aandeel dat je nog hebt: hoort niet in Old portfolio, telt wel mee
   const held = tk => Object.keys(lots).some(id => id.slice(id.indexOf('|') + 1) === tk && lots[id].length);
   linked.extra.filter(x => held(x.ticker)).forEach(x => { x.partial = true; linked.lines.push(x); });
@@ -308,11 +311,12 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
   const uGains = known.reduce((s, x) => s + Math.max(0, x.gain), 0), uLosses = known.reduce((s, x) => s + Math.max(0, -x.gain), 0);
   const now = out.find(y => String(y.year) === today.slice(0, 4));
   const ifAll = now ? Math.max(0, now.result + uGains - uLosses - now.exempt) * TAX_RATE : 0; // taks als je vandaag alles verkoopt
-  return { years: out.reverse(), rate: TAX_RATE, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, costGain: known.reduce((s, x) => s + x.costGain, 0), noPhoto: uniq_(open.filter(x => x.noPhoto).map(x => x.ticker)), taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
+  return { years: out.reverse(), rate: TAX_RATE, held: heldThen, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, costGain: known.reduce((s, x) => s + x.costGain, 0), noPhoto: uniq_(open.filter(x => x.noPhoto).map(x => x.ticker)), taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
 }
 /* Koppelt elke lijn uit Old portfolio (vanaf 2026) aan de verkoop of verkopen van dat aandeel in dat jaar in Transactions:
    daar staan het aantal, de datums en de prijs zonder kosten. extra = verkopen zonder lijn in Old portfolio. */
-function linkOld_(rows, sold) {
+function linkOld_(rows, sold, fiscal) {
+  const near = (a, b) => Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b), 1);
   const n = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(), sym = t => String(t || '').split(':').pop().trim().toUpperCase();
   const used = new Set(), lines = [], groups = {}, later = [];
   const line = (r, list, w) => {
@@ -322,9 +326,15 @@ function linkOld_(rows, sold) {
     const ok = list.filter(x => x.parts.length);
     if (!ok.length) { lines.push(Object.assign(base, { key: list.length ? list[0].key : r.key, broker: r.broker, qty: 0, pps: 0, sale: r.proceeds, gain: r.pl, std: r.pl, parts: [], photo: 0, missingQty: 0, noTx: true })); return; }
     // stuks zonder aankoop in Transactions: hun deel van verkoop min aankoop uit Old portfolio
-    const qty = sum('qty'), sale = sum('sale'), miss = r.pl * sum('missingQty') / qty;
-    lines.push(Object.assign(base, { ticker: ok[0].ticker, key: list[list.length - 1].key, broker: uniq_(list.map(x => x.broker)).join(', '), qty: qty, pps: sale / qty, sale: sale, gain: sum('gain') + miss, std: sum('std') + miss,
-      parts: [].concat(...list.map(x => x.parts.map(p => Object.assign({}, p, { q: p.q * w, gain: p.gain * w, std: p.std * w })))), photo: ok[0].photo, missingQty: sum('missingQty') }));
+    const qty = sum('qty'), sale0 = sum('sale'), missing = sum('missingQty'), miss = r.pl * missing / qty;
+    const raw = [].concat(...list.map(x => x.parts.map(p => ({ x: x, p: p })))), buy0 = raw.reduce((s, o) => s + o.p.q * w * o.p.p, 0);
+    // bedragen zonder kosten uit Old portfolio tellen als ze (op afronding na) bij Transactions passen; anders blijft Transactions gelden en wordt het gemeld
+    const okS = !r.ex || near(sale0, r.proceeds), okB = !r.ex || missing > 0 || near(buy0, r.basis);
+    const fs = r.ex && okS ? r.proceeds / sale0 : 1, fb = r.ex && okB && !missing && buy0 && raw.every(o => o.p.k >= TAX_START) ? r.basis / buy0 : 1;
+    const parts = raw.map(o => fiscal({ q: o.p.q * w, k: o.p.k, p: o.p.p * fb, h: o.p.h }, o.x.pps * fs, o.x.key, o.x.ticker));
+    const total = f => parts.reduce((s, p) => s + p[f], 0), sale = sale0 * fs;
+    lines.push(Object.assign(base, { ticker: ok[0].ticker, key: list[list.length - 1].key, broker: uniq_(list.map(x => x.broker)).join(', '), qty: qty, pps: sale / qty, sale: sale, gain: total('gain') + miss, std: total('std') + miss,
+      parts: parts, photo: ok[0].photo, missingQty: missing, diffSale: okS ? 0 : sale0, diffBuy: okB ? 0 : buy0 }));
   };
   rows.filter(r => r.key.slice(0, 4) >= '2026').forEach(r => { const k = r.key.slice(0, 4) + '|' + (sym(r.ticker) || n(r.name)); (groups[k] || (groups[k] = [])).push(r); });
   Object.keys(groups).forEach(k => {
@@ -335,6 +345,17 @@ function linkOld_(rows, sold) {
     const pairs = [], done = new Set();
     g.forEach(r => c.forEach(x => { const d = Math.min(Math.abs(x.sale - r.proceeds), Math.abs(x.net - r.proceeds)) / Math.max(Math.abs(r.proceeds), 1); if (d <= 0.05) pairs.push([d, r, x]); }));
     pairs.sort((a, b) => a[0] - b[0]).forEach(([, r, x]) => { if (!done.has(r) && !used.has(x)) { done.add(r); line(r, [x], 1); } });
+    // één lijn kan meerdere verkopen samen bevatten: zoek de verkopen die samen precies dat bedrag geven
+    g.filter(r => !done.has(r)).forEach(r => {
+      const l = c.filter(x => !used.has(x)); let best = null, bd = 0.01;
+      if (l.length < 2 || l.length > 12) return;
+      for (let m = 1; m < 1 << l.length; m++) {
+        const pick = l.filter((x, i) => m >> i & 1);
+        const d = Math.min(...['sale', 'net'].map(f => Math.abs(pick.reduce((s, x) => s + x[f], 0) - r.proceeds))) / Math.max(Math.abs(r.proceeds), 1);
+        if (d < bd) { bd = d; best = pick; }
+      }
+      if (best) { done.add(r); line(r, best, 1); }
+    });
     const rest = g.filter(r => !done.has(r)), left = c.filter(x => !used.has(x)), tot = rest.reduce((s, r) => s + r.proceeds, 0);
     if (left.length) rest.forEach(r => line(r, left, tot ? r.proceeds / tot : 1 / rest.length)); else later.push(...rest);
   });

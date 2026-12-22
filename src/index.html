@@ -269,6 +269,7 @@ h3{font-size:15px;margin:0 0 10px}
         <div class="card" id="txOpenCalc"></div>
         <div class="card"><b>Wat je nog bezit</b><div class="list" id="txOpenList"></div></div>
       </div>
+      <div class="card"><b>In bezit op 31/12/2025</b><div class="hint" style="margin:4px 0 0">Zo volgt het uit de volgorde van je lijnen in Transactions.</div><div class="list" id="txHeld"></div></div>
       <div class="card" id="txCheck"></div>
       <div class="card" id="txSet"></div>
       <div class="hint" style="margin:0 4px 12px">10% op de meerwaarden van alle rekeningen samen, van 1 januari tot 31 december, zonder makelaarsloon of beurstaks. De verkopen komen uit Old portfolio; aantal, datum en prijs per stuk uit Transactions. Minderwaarden tellen enkel mee in hetzelfde jaar. De oudste stuks worden eerst verkocht (FIFO), per broker apart. Gekocht vóór 2026: de koers op 31/12/2025 is het startpunt. Tot eind 2030 mag je hogere gemiddelde aankoopprijs de winst tot nul verlagen, maar geen minderwaarde opleveren. Je belegt met opt-out: je broker houdt niets in en je geeft alles zelf aan. Dit is een schatting, geen belastingadvies.</div>
@@ -854,7 +855,7 @@ function startData(s) {
 function startInfo(s) {
   if (s.noTx) return '<br><span class="neg">niet gevonden in Transactions</span>';
   var d = startData(s);
-  return (s.partial ? '<br>deelverkoop, staat niet in Old portfolio' : '') + (s.missingQty ? '<br><span class="neg">aankoop deels niet gevonden</span>' : '') + (s.noPhoto ? '<br><span class="neg">telt nog niet mee</span>' : '') + (d.pre ? '<br>gem. aankoop ' + eur(d.h) + '<br>koers 31/12/2025 ' + (d.ph ? eur(d.ph) : '<span class="neg">onbekend</span>') : '') + (d.post ? '<br>gekocht vanaf 2026 aan ' + eur(d.p) : '');
+  return (s.partial ? '<br>deelverkoop, staat niet in Old portfolio' : '') + (s.missingQty ? '<br><span class="neg">aankoop deels niet gevonden</span>' : '') + (s.diffBuy || s.diffSale ? '<br><span class="neg">bedrag wijkt af van Transactions</span>' : '') + (s.noPhoto ? '<br><span class="neg">telt nog niet mee</span>' : '') + (d.pre ? '<br>gem. aankoop ' + eur(d.h) + '<br>koers 31/12/2025 ' + (d.ph ? eur(d.ph) : '<span class="neg">onbekend</span>') : '') + (d.post ? '<br>gekocht vanaf 2026 aan ' + eur(d.p) : '');
 }
 function kvRow(a, b, c) { return '<div class="kv"><span>' + a + '</span><b class="' + (c || '') + '">' + b + '</b></div>'; }
 function renderTax() {
@@ -880,13 +881,21 @@ function renderTax() {
     '<div class="hint" style="margin:10px 0 0">' + (now ? 'Voorlopig, tot 31 december. ' : '') + 'Je overgedragen vrijstelling gaat er altijd eerst af. Van de eerste € 1.000 van je basisvrijstelling gaat wat je niet gebruikt mee naar het volgende jaar, 5 jaar lang.</div>';
   var rows = Y.sales.filter(function (s) { return s.row; }), part = Y.sales.filter(function (s) { return s.partial; }), add = function (l, f) { return l.reduce(function (a, x) { return a + f(x); }, 0); };
   var oldPl = add(rows, function (s) { return s.proceeds - s.basis; }), oldG = add(rows, function (s) { return s.gain; }), partG = add(part, function (s) { return s.gain; });
+  var odd = rows.filter(function (s) { return s.diffBuy || s.diffSale; });
+  $('txHeld').innerHTML = T.held.length ? T.held.slice().sort(function (a, b) { return nameOf(a.ticker).localeCompare(nameOf(b.ticker)); }).map(function (x) {
+    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(nameOf(x.ticker)) + '</div><div class="s">' + esc(x.broker) + ' · ' + nf4.format(x.qty) + ' st</div></div>' +
+      '<div class="r"><div class="s">gem. aankoop ' + eur(x.h) + '<br>koers ' + (x.ph ? eur(x.ph) : '<span class="neg">onbekend</span>') + '</div></div></div>';
+  }).join('') : '<div class="empty">Geen aandelen in bezit op 31/12/2025.</div>';
   var own = Object.keys(S.data.photoAuto).filter(function (k) { return Y.sales.concat(O.list).some(function (s) { return s.ticker === k && s.photo && Math.abs(s.photo / S.data.photoAuto[k] - 1) > 0.1; }); });
   $('txCheck').innerHTML = '<b>Zo komt de app aan deze bedragen</b>' +
     kvRow('Lijnen uit Old portfolio in ' + Y.year, String(rows.length)) + kvRow('Verkoop min aankoop op die lijnen', eurS(oldPl), cls(oldPl)) +
-    kvRow('Verschil door 31/12/2025 en kosten', eurS(oldG - oldPl), cls(oldG - oldPl)) + (part.length ? kvRow('Deelverkopen van wat je nog hebt (' + part.length + ')', eurS(partG), cls(partG)) : '') +
+    kvRow(T.exCols && !rows.some(function (s) { return T.noEx.indexOf(s.name) > -1; }) ? 'Verschil door 31/12/2025' : 'Verschil door 31/12/2025 en kosten', eurS(oldG - oldPl), cls(oldG - oldPl)) + (part.length ? kvRow('Deelverkopen van wat je nog hebt (' + part.length + ')', eurS(partG), cls(partG)) : '') +
     kvRow('Gerealiseerd', eurS(Y.result), cls(Y.result)) +
     (now ? '<div style="height:14px"></div>' + kvRow('Huidige portefeuille tegen aankoopprijs', eurS(O.costGain), cls(O.costGain)) + kvRow('Verschil door 31/12/2025', eurS(O.result - O.costGain), cls(O.result - O.costGain)) + kvRow('Ongerealiseerd', eurS(O.result), cls(O.result)) : '') +
     (now && O.noPhoto.length ? '<div class="hint neg" style="margin:10px 0 0">Koers op 31/12/2025 onbekend, telt nog niet mee bij ongerealiseerd: ' + esc(O.noPhoto.map(nameOf).join(', ')) + '. Tik op het aandeel om ze in te vullen.</div>' : '') +
+    (T.exCols ? '<div class="hint" style="margin:10px 0 0">Aankoop en verkoop zonder kosten gelezen uit Old portfolio, kolom ' + esc(T.exCols[0]) + ' en kolom ' + esc(T.exCols[1]) + '.</div>' : '<div class="hint neg" style="margin:10px 0 0">De kolommen zonder makelaarsloon en beurstaks in Old portfolio zijn niet herkend. Nu tellen de bedragen met kosten.</div>') +
+    (T.exCols && T.noEx.length ? '<div class="hint neg" style="margin:10px 0 0">Geen bedrag zonder kosten ingevuld in Old portfolio: ' + esc(T.noEx.join(', ')) + '.</div>' : '') +
+    (odd.length ? '<div class="hint neg" style="margin:10px 0 0">Bedrag in Old portfolio wijkt meer dan 1% af van Transactions: ' + esc(odd.map(function (s) { return s.name; }).join(', ')) + '. Tik op de verkoop om beide te zien.</div>' : '') +
     (own.length ? '<div class="hint neg" style="margin:10px 0 0">De koers op 31/12/2025 die je zelf invulde wijkt meer dan 10% af van Yahoo: ' + esc(own.map(nameOf).join(', ')) + '. Kijk ze na.</div>' : '');
   $('txOpen').hidden = !now;
   $('txOpenCalc').innerHTML = kvRow('Ongerealiseerde meer- of minderwaarde', eurS(O.result), cls(O.result)) + kvRow('Taks ' + Y.year + ' als je vandaag alles verkoopt', eur(O.taxIfAll)) +
@@ -930,7 +939,10 @@ function taxModal(s) {
     }).join('') +
     kvRow(what + (s.gain < 0 ? 'e minderwaarde' : 'e meerwaarde'), eurS(s.gain), cls(s.gain)) +
     (s.missingQty ? '<div class="hint neg" style="margin:10px 0">Van ' + nf4.format(s.missingQty) + ' stuks vind ik geen aankoop in Transactions. ' + (s.partial ? 'Ze zijn niet meegerekend.' : 'Daarvoor telt verkoop min aankoop uit Old portfolio mee.') + '</div>' : '') +
-    '<div class="hint" style="margin:12px 0 10px">' + (s.noTx ? 'Controleer zelf of er makelaarsloon of beurstaks in deze bedragen zit.' : 'Zonder makelaarsloon en beurstaks.') + (d.pre ? ' Klopt de koers op 31/12/2025 niet? Vul hieronder de koers van je broker in, in euro.' : '') + '</div>' +
+    (s.diffBuy ? kvRow('Aankoop volgens Old portfolio', eur(s.basis), 'neg') + kvRow('Aankoop volgens Transactions', eur(s.diffBuy), 'neg') : '') +
+    (s.diffSale ? kvRow('Verkoop volgens Old portfolio', eur(s.proceeds), 'neg') + kvRow('Verkoop volgens Transactions', eur(s.diffSale), 'neg') : '') +
+    (s.diffBuy || s.diffSale ? '<div class="hint neg" style="margin:10px 0">De app rekent hier met Transactions.</div>' : '') +
+    '<div class="hint" style="margin:12px 0 10px">' + (s.noTx && !S.data.tax.exCols ? 'Controleer zelf of er makelaarsloon of beurstaks in deze bedragen zit.' : 'Zonder makelaarsloon en beurstaks.') + (d.pre ? ' Klopt de koers op 31/12/2025 niet? Vul hieronder de koers van je broker in, in euro.' : '') + '</div>' +
     (d.pre ? photoField(s.ticker, s.photo) + '<button class="btn p" id="mSave">Opslaan</button>' : '') + '<button class="btn s" id="mClose">Sluiten</button>';
   openModal();
   $('mClose').onclick = closeModal;
