@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Eén bouw tegelijk, anders kan een oudere versie als laatste klaar zijn en de "nieuwste" worden.
+concurrency:
+  group: bouw
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
