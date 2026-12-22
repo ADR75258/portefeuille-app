@@ -3,8 +3,6 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Clipboard } from '@capacitor/clipboard';
-import { Filesystem, Directory } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 import { api } from './backend.js';
 import { dividendPdf } from './pdf.js';
 
@@ -34,14 +32,6 @@ window.readClipboard = async () => (await Clipboard.read()).value;
 const SaveFile = registerPlugin('SaveFile');
 window.saveDividendPdf = async (year, rows, made) =>
   (await SaveFile.save({ name: 'Dividenden-aandelen-' + year + '.pdf', data: dividendPdf(year, rows, made) })).saved;
-
-/* PDF maken en het deelvenster van Android openen, bv. om te mailen. */
-window.exportDividendPdf = async (year, rows, made) => {
-  const path = 'Dividenden-aandelen-' + year + '.pdf';
-  const f = await Filesystem.writeFile({ path, data: dividendPdf(year, rows, made), directory: Directory.Cache });
-  try { await Share.share({ title: path, files: [f.uri], dialogTitle: 'PDF delen' }); }
-  catch (e) { if (!/cancel/i.test(String((e && e.message) || e))) throw e; }
-};
 
 /* ---------------- automatische updates ---------------- */
 async function checkUpdates() {

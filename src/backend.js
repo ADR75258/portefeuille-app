@@ -585,7 +585,7 @@ export const api = {
       });
     }
     if (old && old.skipped) warn.push('Old portfolio: ' + old.skipped + ' rij(en) zonder aankoop- of verkoopbedrag niet meegeteld.');
-    const tax = tax_(txs, px, meta, hist.photo || {}, Object.assign({ base: {}, rate: 0.10 }, ls.get('tax', {}), { optIn: {} }), warn);
+    const tax = tax_(txs, px, meta, hist.photo || {}, ls.get('tax', {}), warn);
     const names = {};
     tickers.forEach(tk => {
       const p = scopes.ALL.positions.find(x => x.ticker === tk), tx = txs.find(x => x.ticker === tk && x.name);
