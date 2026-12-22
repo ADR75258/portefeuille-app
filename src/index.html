@@ -64,6 +64,13 @@ main{padding:12px 12px 96px;max-width:720px;margin:0 auto}
 .row .r{text-align:right;white-space:nowrap}
 .row .v{font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px;flex:none}
+details.card>summary{display:flex;align-items:center;gap:8px;min-height:44px;margin:-10px 0;cursor:pointer;list-style:none;font-weight:700}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary small{font-weight:400;font-size:13px;color:var(--mut)}
+details.card>summary small.neg{color:var(--neg)}
+details.card>summary::after{content:"";width:8px;height:8px;margin:-4px 4px 0 auto;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+details.card[open]>summary{margin-bottom:0}
+details.card[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .sect-h{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 10px}
 .sect-h h2{font-size:17px;margin:0}
 select.sm{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 8px;font-size:13px}
@@ -263,14 +270,14 @@ h3{font-size:15px;margin:0 0 10px}
       <div class="kpis" id="txKpis" style="margin-bottom:12px"></div>
       <div class="sect-h"><h2 style="font-size:15px" id="txRealH">Gerealiseerd</h2></div>
       <div class="card" id="txCalc"></div>
-      <div class="card"><b>Verkopen uit Old portfolio</b><div class="list" id="txList"></div></div>
+      <details class="card"><summary>Verkopen in detail <small id="txListN"></small></summary><div class="list" id="txList"></div></details>
       <div class="card" id="txEx"></div>
       <div id="txOpen">
         <div class="sect-h"><h2 style="font-size:15px">Ongerealiseerd (vandaag)</h2></div>
         <div class="card" id="txOpenCalc"></div>
-        <div class="card"><b>Wat je nog bezit</b><div class="list" id="txOpenList"></div></div>
+        <details class="card"><summary>Posities in detail <small id="txOpenN"></small></summary><div class="list" id="txOpenList"></div></details>
       </div>
-      <div class="card"><b>In bezit op 31/12/2025</b><div class="hint" style="margin:4px 0 0">Zo volgt het uit de volgorde van je lijnen in Transactions. Had je hetzelfde aandeel bij beide brokers, dan staat elke rekening apart, met een eigen gemiddelde.</div><div class="list" id="txHeld"></div></div>
+      <details class="card"><summary>In bezit op 31/12/2025 <small id="txHeldN"></small></summary><div class="hint" style="margin:4px 0 0">Zo volgt het uit de volgorde van je lijnen in Transactions. Had je hetzelfde aandeel bij beide brokers, dan staat elke rekening apart, met een eigen gemiddelde.</div><div class="list" id="txHeld"></div></details>
       <div class="card" id="txCheck"></div>
       <div class="card" id="txSet"></div>
       <div class="hint" style="margin:0 4px 12px">10% op de meerwaarden van alle rekeningen samen, van 1 januari tot 31 december, zonder makelaarsloon of beurstaks. De verkopen komen uit Old portfolio; aantal, datum en prijs per stuk uit Transactions. Minderwaarden tellen enkel mee in hetzelfde jaar. De oudste stuks worden eerst verkocht (FIFO), per broker apart. Gekocht vóór 2026: de koers op 31/12/2025 is het startpunt. Tot eind 2030 mag je hogere gemiddelde aankoopprijs (per broker apart) de winst tot nul verlagen, maar geen minderwaarde opleveren. Je belegt met opt-out: je broker houdt niets in en je geeft alles zelf aan. Dit is een schatting, geen belastingadvies.</div>
@@ -912,6 +919,12 @@ function renderTax() {
   $('txList').innerHTML = Y.sales.length ? Y.sales.map(function (s, i) {
     return '<button class="row" data-i="' + i + '"><div><div class="n">' + esc(s.name || nameOf(s.ticker)) + '</div><div class="s">' + soldOn(s) + ' · ' + esc(s.broker) + (s.qty ? ' · ' + nf4.format(s.qty) + ' st' : '') + '<br>verkocht voor ' + eur(s.sale) + startInfo(s) + '</div></div>' +      '<div class="r"><div class="v ' + cls(s.gain) + '">' + eurS(s.gain) + '</div></div></button>';
   }).join('') : '<div class="empty">Geen verkopen in ' + Y.year + '.</div>';
+  // dichtgeklapt toch tonen hoeveel lijnen er zijn en of er iets na te kijken is
+  var count = function (id, l, bad) { var n = l.filter(bad).length; $(id).textContent = l.length + (n ? ' · ' + n + ' na te kijken' : ''); $(id).className = n ? 'neg' : ''; };
+  var noPh = function (s) { return s.parts.some(function (x) { return x.k < '2026-01-01' && !x.ph; }); };
+  count('txListN', Y.sales, function (s) { return s.noTx || s.missingQty || s.diffBuy || s.diffSale || noPh(s); });
+  count('txOpenN', O.list, noPh);
+  count('txHeldN', T.held, function (x) { return !x.ph; });
   $('txSet').innerHTML = '<h3>Instellingen</h3>' +
     '<label class="fld"><span>Basisvrijstelling vanaf ' + Y.year + ' (wordt geïndexeerd)</span><input id="txBase" type="text" inputmode="decimal" value="' + nf2.format(Y.base).replace(/,00$/, '') + '"></label>' +
     '<button class="btn s" id="txSave">Opslaan</button>';
