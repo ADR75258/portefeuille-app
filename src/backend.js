@@ -191,7 +191,7 @@ function readSimple(rows, kind, txs) {
     });
   } else if (kind === 'old') {
     /* Old portfolio: winst per rij = verkoopbedrag (kolom F) min aankoopbedrag (kolom E) */
-    const cY = col(h, /year sold|jaar/) || 1, cT = col(h, /ticker/) || 2, cS = col(h, /^(name|naam)$/) || 4;
+    const cK = col(h, /^type|etf/) || 3, cY = col(h, /year sold|jaar/) || 1, cT = col(h, /ticker/) || 2, cS = col(h, /^(name|naam)$/) || 4;
     const cBuy = col(h, /^(buy|aankoop)/) || 5, cSell = col(h, /^(sell|verkoop)/) || 6, cB = col(h, /^broker$/);
     const isAmt = v => typeof v === 'number' || /^[^a-z]*\d[^a-z]*$/i.test(String(v == null ? '' : v).replace(/eur/i, ''));
     let sum = 0, skipped = 0;
@@ -203,7 +203,8 @@ function readSimple(rows, kind, txs) {
       const yv = r[cY - 1], yn = Number(yv), d = yn >= 1990 && yn <= 2100 ? null : cellDate(yv);
       const basis = num_(e), proceeds = num_(f);
       sum += proceeds - basis;
-      out.push({ row: i + 2, key: d ? key_(d) : (String(yv || '').match(/(19|20)\d\d/) || [''])[0], ticker: tk, name: name || tk,
+      const ty = String(r[cK - 1] || '');
+      out.push({ kind: !ty.trim() ? 'Onbekend' : /etf|fonds|fund|tracker/i.test(ty) ? 'ETF' : 'Aandelen', row: i + 2, key: d ? key_(d) : (String(yv || '').match(/(19|20)\d\d/) || [''])[0], ticker: tk, name: name || tk,
         broker: (cB && String(r[cB - 1] || '').trim()) || 'Onbekend', basis, proceeds, pl: proceeds - basis, old: true });
     });
     out.sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : b.row - a.row));
@@ -279,7 +280,7 @@ function matchOld(sales, txs) {
   const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b), 1);
   const gross = t => t.qty * t.price * (t.eur || 1), net = t => gross(t) - t.fees - t.tob;
   const diff = (s, t) => Math.min(...[gross(t), net(t), t.qty * t.price].map(v => Math.abs(v - s.proceeds))) / Math.max(Math.abs(s.proceeds), 1);
-  const groups = {};
+  const groups = {}, used = new Set();
   sales.filter(s => s.broker === 'Onbekend').forEach(s => { const k = (sym(s.ticker) || norm(s.name)) + '|' + s.key.slice(0, 4); (groups[k] = groups[k] || []).push(s); });
   Object.keys(groups).forEach(k => {
     const rows = groups[k], s0 = rows[0], yr = s0.key.slice(0, 4);
@@ -290,15 +291,25 @@ function matchOld(sales, txs) {
     const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
     if (uniq_(c.map(t => t.broker)).length === 1 && (rows.length <= c.length || near(sum(rows, s => s.proceeds), sum(c, gross), 0.05))) {
       rows.forEach(s => { s.broker = c[0].broker; });
+      c.forEach(t => used.add(t));
       return;
     }
     const pairs = [];
     rows.forEach(s => c.forEach(t => { const x = diff(s, t); if (x <= 0.05) pairs.push([x, s, t]); }));
     pairs.sort((a, b) => a[0] - b[0]);
-    const used = new Set();
     pairs.forEach(([, s, t]) => { if (s.broker === 'Onbekend' && !used.has(t)) { s.broker = t.broker; used.add(t); } });
   });
-  return sales.filter(s => s.broker === 'Onbekend');
+  const open = () => sales.filter(s => s.broker === 'Onbekend');
+  // ander jaar in Old portfolio dan in Transactions: zelfde aandeel en zelfde bedrag volstaat
+  open().forEach(s => {
+    const same = sells.filter(t => !used.has(t) && ((sym(s.ticker) && sym(t.ticker) === sym(s.ticker)) || (norm(s.name) && norm(t.name) === norm(s.name))) && diff(s, t) <= 0.05);
+    same.sort((a, b) => diff(s, a) - diff(s, b));
+    if (same.length) { s.broker = same[0].broker; used.add(same[0]); }
+  });
+  // alle verkopen van de andere brokers zijn al gekoppeld: de rest kan enkel van de overblijvende broker zijn
+  const left = uniq_(sells.filter(t => !used.has(t) && t.broker !== 'Onbekend').map(t => t.broker));
+  if (left.length === 1) open().forEach(s => { s.broker = left[0]; s.derived = true; });
+  return open();
 }
 
 /* ---------------- alles inlezen ---------------- */
@@ -492,7 +503,7 @@ export const api = {
     brokers.forEach(b => { if (scopes[b].totals.value > 0) scopes.ALL.alloc.broker[b] = scopes[b].totals.value; });
     if (old && old.n) {
       const miss = matchOld(old.sales, txs);
-      if (miss.length) warn.push('Broker onbekend, telt enkel mee onder Totaal (geen passende verkoop in Transactions): ' + uniq_(miss.map(s => s.name + (s.key ? ' ' + s.key.slice(0, 4) : ''))).join(', ') + '.');
+      if (miss.length) warn.unshift('Broker onbekend, telt enkel mee onder Totaal (geen passende verkoop in Transactions): ' + uniq_(miss.map(s => s.name + (s.key ? ' ' + s.key.slice(0, 4) : ''))).join(', ') + '.');
       ['ALL'].concat(brokers).forEach(b => {
         const T = scopes[b].totals;
         scopes[b].sales = old.sales.filter(s => b === 'ALL' || s.broker === b);

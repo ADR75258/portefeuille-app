@@ -228,6 +228,13 @@ h3{font-size:15px;margin:0 0 10px}
       <div class="sect-h"><h2>Verkochte transacties</h2>
         <div style="display:flex;gap:6px"><select class="sm" id="clYear"></select><select class="sm" id="clMonth"></select></div></div>
       <div class="kpis" id="clKpis" style="margin-bottom:12px"></div>
+      <div id="clSplit">
+        <div class="sect-h"><h2 style="font-size:15px">Aandelen of ETF's?</h2></div>
+        <div class="card"><div class="cv" style="height:190px"><canvas id="clChart"></canvas></div><div class="list" id="clKind" style="margin-top:8px"></div>
+          <div class="hint" style="margin:10px 0 0">Hoe groter het stuk, hoe groter de winst of het verlies. Een groen bedrag is winst, een rood bedrag is verlies.</div></div>
+        <div id="clBrkWrap"><div class="sect-h"><h2 style="font-size:15px">Per broker</h2></div><div class="card"><div class="list" id="clBrk"></div></div></div>
+        <div class="sect-h"><h2 style="font-size:15px">Alle verkopen</h2></div>
+      </div>
       <div class="card"><div class="list" id="clList"></div></div>
     </section>
 
@@ -709,16 +716,37 @@ $('alChips').addEventListener('click', function (e) {
 
 /* Verkocht */
 function kpiHtml(list) { return list.map(function (x) { return '<div class="kpi"><span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join(''); }
+function groupSales(list, by) {
+  var m = {};
+  list.forEach(function (s) { var k = by(s), g = m[k] || (m[k] = { k: k, n: 0, buy: 0, sell: 0, pl: 0 }); g.n++; g.buy += s.basis; g.sell += s.proceeds; g.pl += s.pl; });
+  return Object.keys(m).sort().map(function (k) { return m[k]; });
+}
+function groupRow(g, color) {
+  return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center">' + (color ? '<span class="dot" style="background:' + color + '"></span>' : '') + '<div><div class="n">' + esc(g.k) + '</div><div class="s">' + g.n + (g.n === 1 ? ' verkoop' : ' verkopen') + '<br>aankoop ' + eur(g.buy) + '<br>verkoop ' + eur(g.sell) + '</div></div></div>' +
+    '<div class="r"><div class="v ' + cls(g.pl) + '">' + eurS(g.pl) + '</div><div class="s">' + pct(g.buy ? g.pl / g.buy : 0) + '</div></div></div>';
+}
 function renderClosed(sc) {
   fillPeriod($('clYear'), $('clMonth'), sc.sales.map(function (s) { return s.key; }));
   var y = $('clYear').value, m = $('clMonth').value;
   var list = sc.sales.filter(function (s) { return inPeriod(s.key, y, m); });
-  var pl = 0, proc = 0;
-  list.forEach(function (s) { pl += s.pl; proc += s.proceeds; });
-  $('clKpis').innerHTML = kpiHtml([['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Verkoopbedrag', eur(proc)]]);
+  var pl = 0, proc = 0, buy = 0;
+  list.forEach(function (s) { pl += s.pl; proc += s.proceeds; buy += s.basis; });
+  $('clKpis').innerHTML = kpiHtml([['Aankoopbedrag', eur(buy)], ['Verkoopbedrag', eur(proc)], ['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Rendement', pct(buy ? pl / buy : 0), cls(pl)]]);
   var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
+  var kinds = groupSales(list, function (s) { return s.kind || 'Onbekend'; });
+  var KC = { 'Aandelen': PAL[0], 'ETF': PAL[2] };
+  $('clSplit').hidden = !list.length;
+  $('clKind').innerHTML = kinds.map(function (g) { return groupRow(g, KC[g.k] || PAL[8]); }).join('');
+  $('clBrkWrap').hidden = !showB;
+  $('clBrk').innerHTML = showB ? groupSales(list, function (s) { return s.broker === 'Onbekend' ? 'Broker onbekend' : s.broker; }).map(function (g) { return groupRow(g); }).join('') : '';
+  if (S.charts.cl) S.charts.cl.destroy();
+  S.charts.cl = new Chart($('clChart'), {
+    type: 'doughnut',
+    data: { labels: kinds.map(function (g) { return g.k; }), datasets: [{ data: kinds.map(function (g) { return Math.abs(g.pl); }), backgroundColor: kinds.map(function (g) { return KC[g.k] || PAL[8]; }), borderColor: css('--card'), borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eurS(kinds[i.dataIndex].pl); } } } } }
+  });
   $('clList').innerHTML = list.length ? list.map(function (s) {
-    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(s.old ? s.name : nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + (s.old ? ' · aankoop ' + eur(s.basis) : ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur)) + (showB ? ' · ' + esc(s.broker === 'Onbekend' ? 'broker onbekend' : s.broker) : '') + '</div></div>' +
+    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(s.old ? s.name : nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + (s.old ? ' · aankoop ' + eur(s.basis) : ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur)) + (showB ? ' · ' + esc(s.broker === 'Onbekend' ? 'broker onbekend' : s.broker + (s.derived ? ' (afgeleid)' : '')) : '') + '</div></div>' +
       '<div class="r"><div class="v ' + cls(s.pl) + '">' + eurS(s.pl) + '</div><div class="s">' + pct(s.basis ? s.pl / s.basis : 0) + ' · ' + (s.old ? 'verkoop ' : '') + eur(s.proceeds) + '</div></div></div>';
   }).join('') : '<div class="empty">Geen verkopen in deze periode.</div>';
 }
