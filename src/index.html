@@ -447,12 +447,13 @@ function nameOf(tk) { return (S.data.names && S.data.names[tk]) || tk; }
 var MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 function fillPeriod(ySel, mSel, keys) {
   var yv = ySel.value, mv = mSel.value;
-  var yrs = []; keys.forEach(function (k) { var y = k.slice(0, 4); if (yrs.indexOf(y) < 0) yrs.push(y); });
+  var yrs = []; keys.forEach(function (k) { if (!k) return; var y = k.slice(0, 4); if (yrs.indexOf(y) < 0) yrs.push(y); });
   yrs.sort().reverse();
   ySel.innerHTML = '<option value="">Alle jaren</option>' + yrs.map(function (y) { return '<option>' + y + '</option>'; }).join('');
   mSel.innerHTML = '<option value="">Alle maanden</option>' + MONTHS.map(function (m, i) { var v = (i < 9 ? '0' : '') + (i + 1); return '<option value="' + v + '">' + m + '</option>'; }).join('');
   if (yrs.indexOf(yv) > -1) ySel.value = yv;
-  mSel.value = mv || '';
+  mSel.hidden = keys.length > 0 && !keys.some(function (k) { return k.length > 4; }); // enkel jaartallen: geen maandfilter
+  mSel.value = mSel.hidden ? '' : mv || '';
 }
 function inPeriod(k, y, m) { return (!y || k.slice(0, 4) === y) && (!m || k.slice(5, 7) === m); }
 $('scopeSeg').addEventListener('click', function (e) {
@@ -491,7 +492,7 @@ var DEFS = {
   day: ['Vandaag', 'Hoeveel de waarde van je portefeuille vandaag gestegen of gedaald is ten opzichte van de slotkoersen van gisteren.'],
   unreal: ['Niet-gerealiseerd', 'De winst of het verlies op wat je nu nog bezit: huidige waarde min geïnvesteerd. Dit is winst "op papier": ze ligt pas vast als je verkoopt.'],
   div: ['Dividenden (netto)', 'Alle dividenden die je ontvangen hebt, na aftrek van de roerende voorheffing.'],
-  real: ['Gerealiseerde W/V', 'De winst of het verlies op wat je al verkocht hebt: wat je netto ontving (na kosten en TOB) min wat je ervoor betaald had (gemiddelde aankoopprijs, inclusief kosten).'],
+  real: ['Gerealiseerde W/V', 'De winst of het verlies op wat je al verkocht hebt: het verkoopbedrag min het aankoopbedrag. Komt uit je tabblad Old portfolio (kolom F min kolom E).'],
   xirr: ['Rendement per jaar (XIRR)', 'Je gemiddelde rendement per jaar. Het houdt er rekening mee wanneer je geld in je beleggingen stak (aankopen) en wanneer je geld terugkreeg (verkopen en dividenden). Zo kun je het vergelijken met bv. een spaarrekening.'],
   total: ['Totaal resultaat', 'Alles wat je beleggingen samen opgebracht hebben: niet-gerealiseerd + gerealiseerd + netto dividenden. Kosten en TOB zijn al afgetrokken; de meerwaardetaks niet.']
 };
@@ -714,11 +715,11 @@ function renderClosed(sc) {
   var list = sc.sales.filter(function (s) { return inPeriod(s.key, y, m); });
   var pl = 0, proc = 0;
   list.forEach(function (s) { pl += s.pl; proc += s.proceeds; });
-  $('clKpis').innerHTML = kpiHtml([['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Verkoopopbrengst (netto)', eur(proc)]]);
+  $('clKpis').innerHTML = kpiHtml([['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Verkoopbedrag', eur(proc)]]);
   var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
   $('clList').innerHTML = list.length ? list.map(function (s) {
-    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur) + (showB ? ' · ' + esc(s.broker) : '') + '</div></div>' +
-      '<div class="r"><div class="v ' + cls(s.pl) + '">' + eurS(s.pl) + '</div><div class="s">' + pct(s.basis ? s.pl / s.basis : 0) + ' · ' + eur(s.proceeds) + '</div></div></div>';
+    return '<div class="row" style="cursor:default"><div><div class="n">' + esc(s.old ? s.name : nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + (s.old ? ' · aankoop ' + eur(s.basis) : ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur)) + (showB && s.broker !== 'Onbekend' ? ' · ' + esc(s.broker) : '') + '</div></div>' +
+      '<div class="r"><div class="v ' + cls(s.pl) + '">' + eurS(s.pl) + '</div><div class="s">' + pct(s.basis ? s.pl / s.basis : 0) + ' · ' + (s.old ? 'verkoop ' : '') + eur(s.proceeds) + '</div></div></div>';
   }).join('') : '<div class="empty">Geen verkopen in deze periode.</div>';
 }
 $('clYear').onchange = $('clMonth').onchange = function () { renderClosed(S.data.scopes[S.scope]); };

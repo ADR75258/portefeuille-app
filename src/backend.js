@@ -187,10 +187,27 @@ function readSimple(rows, kind, txs) {
         qty: 0, price: 0, currency: 'EUR', fx: 0, fees: 0, tob: 0, rv: Math.max(0, gross - net), amount: gross, dividendGross: true });
     });
   } else if (kind === 'old') {
-    const cR = col(h, /realis.*€|realiz.*€|gain\/loss in/);
-    let sum = 0, n = 0;
-    rows.slice(1).forEach(r => { const v = r[cR - 1]; if (typeof v === 'number' || /\d/.test(String(v || ''))) { sum += num_(v); n++; } });
-    return { sum, n };
+    /* Old portfolio: winst per rij = verkoopbedrag (kolom F) min aankoopbedrag (kolom E) */
+    const cY = col(h, /year sold|jaar/) || 1, cT = col(h, /ticker/) || 2, cS = col(h, /^(name|naam)$/) || 4;
+    const cBuy = col(h, /^(buy|aankoop)/) || 5, cSell = col(h, /^(sell|verkoop)/) || 6, cB = col(h, /^broker$/);
+    const isAmt = v => typeof v === 'number' || /^[^a-z]*\d[^a-z]*$/i.test(String(v == null ? '' : v).replace(/eur/i, ''));
+    const byTk = {}, byNm = {};
+    txs.forEach(t => { if (t.type !== 'buy' && t.type !== 'sell') return; if (t.ticker) byTk[t.ticker] = t; if (t.name) byNm[norm(t.name)] = t; });
+    let sum = 0, skipped = 0;
+    rows.slice(1).forEach((r, i) => {
+      const tk = String(r[cT - 1] || '').trim().toUpperCase(), name = String(r[cS - 1] || '').trim();
+      if ((!tk && !name) || r.slice(0, 4).some(x => /^(sub)?tota+l/i.test(String(x || '').trim()))) return; // lege rij of totaalrij
+      const e = r[cBuy - 1], f = r[cSell - 1];
+      if (!isAmt(e) || !isAmt(f)) { if (isAmt(e) || isAmt(f)) skipped++; return; }
+      const yv = r[cY - 1], yn = Number(yv), d = yn >= 1990 && yn <= 2100 ? null : cellDate(yv);
+      const m = byTk[tk] || byNm[norm(name)];
+      const basis = num_(e), proceeds = num_(f);
+      sum += proceeds - basis;
+      out.push({ row: i + 2, key: d ? key_(d) : (String(yv || '').match(/(19|20)\d\d/) || [''])[0], ticker: tk, name: name || tk,
+        broker: (cB && String(r[cB - 1] || '').trim()) || (m ? m.broker : 'Onbekend'), basis, proceeds, pl: proceeds - basis, old: true });
+    });
+    out.sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : b.row - a.row));
+    return { sum, n: out.length, sales: out, skipped };
   }
   return out;
 }
@@ -282,7 +299,8 @@ async function readAll() {
   const all = txs.filter(t => !(map.div && t.type === 'dividend') && !(map.dep && (t.type === 'deposit' || t.type === 'withdrawal'))).concat(extra);
   ls.set('brokerSpell', spell);
   all.sort((a, b) => a.date - b.date || a.row - b.row);
-  const old = map.old ? readSimple(V(map.old), 'old') : null;
+  const old = map.old ? readSimple(V(map.old), 'old', trades) : null;
+  if (old && old.sales) mergeBrokers(old.sales, label, {});
   let depSum = null;
   if (map.dep) {
     const dr = V(map.dep), cA = col(dr[0] || [], /amount|bedrag/) || 2;
@@ -443,10 +461,14 @@ export const api = {
     scopes.ALL.alloc.broker = {};
     brokers.forEach(b => { if (scopes[b].totals.value > 0) scopes.ALL.alloc.broker[b] = scopes[b].totals.value; });
     if (old && old.n) {
-      const T = scopes.ALL.totals;
-      T.realizedCalc = T.realized; T.realized = old.sum;
-      T.total = T.unreal + T.realized + T.dividends;
+      ['ALL'].concat(brokers).forEach(b => {
+        const T = scopes[b].totals;
+        scopes[b].sales = old.sales.filter(s => b === 'ALL' || s.broker === b);
+        T.realized = scopes[b].sales.reduce((s, x) => s + x.pl, 0);
+        T.total = T.unreal + T.realized + T.dividends;
+      });
     }
+    if (old && old.skipped) warn.push('Old portfolio: ' + old.skipped + ' rij(en) zonder aankoop- of verkoopbedrag niet meegeteld.');
     const tax = tax_(txs, px, meta, hist.photo || {}, Object.assign({ base: {}, rate: 0.10 }, ls.get('tax', {}), { optIn: {} }), warn);
     const names = {};
     tickers.forEach(tk => {
