@@ -257,7 +257,8 @@ h3{font-size:15px;margin:0 0 10px}
 
     <!-- Meerwaardetaks -->
     <section id="tab-tx" hidden>
-      <div class="sect-h"><h2>Meerwaardetaks</h2><select class="sm" id="txYear" aria-label="Jaar"></select></div>
+      <div class="sect-h"><h2>Meerwaardetaks</h2></div>
+      <div class="chips" id="txYear" role="group" aria-label="Jaar" style="margin-bottom:12px"></div>
       <div class="card hero" style="margin:0 0 12px;border-radius:14px;padding:16px 18px" id="txHero"></div>
       <div class="kpis" id="txKpis" style="margin-bottom:12px"></div>
       <div class="sect-h"><h2 style="font-size:15px" id="txRealH">Gerealiseerd</h2></div>
@@ -858,12 +859,15 @@ function startInfo(s) {
   return (s.partial ? '<br>deelverkoop, staat niet in Old portfolio' : '') + (s.missingQty ? '<br><span class="neg">aankoop deels niet gevonden</span>' : '') + (s.diffBuy || s.diffSale ? '<br><span class="neg">bedrag wijkt af van Transactions</span>' : '') + (s.noPhoto ? '<br><span class="neg">telt nog niet mee</span>' : '') + (d.pre ? '<br>gem. aankoop ' + eur(d.h) + '<br>koers 31/12/2025 ' + (d.ph ? eur(d.ph) : '<span class="neg">onbekend</span>') : '') + (d.post ? '<br>gekocht vanaf 2026 aan ' + eur(d.p) : '');
 }
 function kvRow(a, b, c) { return '<div class="kv"><span>' + a + '</span><b class="' + (c || '') + '">' + b + '</b></div>'; }
+/* Gekozen jaar op Taks. Zonder keuze het nieuwste jaar, zodat de app op 1 januari vanzelf mee opschuift. */
+function taxYear() {
+  var l = S.data.tax.years;
+  return l.find(function (y) { return y.year === S.txYear; }) || l[0];
+}
 function renderTax() {
   var T = S.data.tax; if (!T || !T.years.length) return;
-  var sel = $('txYear'), cur = sel.value;
-  sel.innerHTML = T.years.map(function (y) { return '<option>' + y.year + '</option>'; }).join('');
-  if (cur && T.years.some(function (y) { return String(y.year) === cur; })) sel.value = cur;
-  var Y = T.years.find(function (y) { return String(y.year) === sel.value; }) || T.years[0];
+  var Y = taxYear();
+  $('txYear').innerHTML = T.years.slice().reverse().map(function (y) { return '<button class="chip ' + (y === Y ? 'on' : '') + '" aria-pressed="' + (y === Y) + '" data-y="' + y.year + '">' + y.year + '</button>'; }).join('');
   $('txHero').innerHTML = '<div class="lbl">Te betalen meerwaardetaks ' + Y.year + '</div><div class="big">' + eur(Y.tax) + '</div>' +
     '<div class="sub">' + (Y.taxable > 0 ? '10% op ' + eur(Y.taxable) + ' boven je vrijstelling' : 'Nog ' + eur(Y.remaining) + ' vrijstelling over') + '</div>';
   var now = String(Y.year) === S.data.today.slice(0, 4), O = T.open;
@@ -919,10 +923,19 @@ function renderTax() {
       .then(function () { toast('Opgeslagen.'); return load(true); }).catch(function (e) { toast(msg(e)); });
   };
 }
-$('txYear').onchange = renderTax;
+$('txYear').addEventListener('click', function (e) {
+  var b = e.target.closest('.chip'); if (!b) return;
+  var y = Number(b.getAttribute('data-y'));
+  S.txYear = y === S.data.tax.years[0].year ? 0 : y;
+  renderTax();
+});
+/* Bleef de app openstaan tot een volgende dag, dan opnieuw inlezen (op 1 januari komt er zo een jaar bij). */
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && S.token && S.data && S.data.today !== key_(new Date())) load(true);
+});
 $('txList').addEventListener('click', function (e) {
   var b = e.target.closest('.row'); if (!b) return;
-  var Y = S.data.tax.years.find(function (y) { return String(y.year) === $('txYear').value; });
+  var Y = taxYear();
   taxModal(Y.sales[Number(b.getAttribute('data-i'))]);
 });
 $('txOpenList').addEventListener('click', function (e) {
