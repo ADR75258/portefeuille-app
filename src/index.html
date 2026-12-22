@@ -243,6 +243,12 @@ h3{font-size:15px;margin:0 0 10px}
       <div class="sect-h"><h2>Dividenden</h2>
         <div style="display:flex;gap:6px"><select class="sm" id="dvYear"></select><select class="sm" id="dvMonth"></select></div></div>
       <div class="kpis" id="dvKpis" style="margin-bottom:12px"></div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Export voor je belastingaangifte</b><select class="sm" id="dvExpYear" aria-label="Jaar van de export"></select></div>
+        <button class="btn p" id="dvExp">PDF maken</button>
+        <div class="hint" id="dvExpInfo" style="margin:10px 0 0"></div></div>
+      <div class="sect-h"><h2 style="font-size:15px">Aandelen of ETF's?</h2></div>
+      <div class="card"><div class="cv" style="height:190px"><canvas id="dvKindChart"></canvas></div><div class="list" id="dvKind" style="margin-top:8px"></div>
+        <div class="hint" id="dvKindInfo" style="margin:10px 0 0" hidden></div></div>
       <div class="sect-h"><h2 style="font-size:15px">Waar komen ze vandaan?</h2></div>
       <div class="card"><div class="cv" style="height:210px"><canvas id="dvChart"></canvas></div><div class="list" id="dvSrc" style="margin-top:8px"></div></div>
       <div class="sect-h"><h2 style="font-size:15px">Ontvangen uitkeringen</h2></div>
@@ -734,7 +740,6 @@ function renderClosed(sc) {
   $('clKpis').innerHTML = kpiHtml([['Aankoopbedrag', eur(buy)], ['Verkoopbedrag', eur(proc)], ['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Rendement', pct(buy ? pl / buy : 0), cls(pl)]]);
   var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
   var kinds = groupSales(list, function (s) { return s.kind || 'Onbekend'; });
-  var KC = { 'Aandelen': PAL[0], 'ETF': PAL[2] };
   $('clSplit').hidden = !list.length;
   $('clKind').innerHTML = kinds.map(function (g) { return groupRow(g, KC[g.k] || PAL[8]); }).join('');
   $('clBrkWrap').hidden = !showB;
@@ -753,6 +758,59 @@ function renderClosed(sc) {
 $('clYear').onchange = $('clMonth').onchange = function () { renderClosed(S.data.scopes[S.scope]); };
 
 /* Dividenden */
+var KC = { 'Aandelen': PAL[0], 'ETF': PAL[2] };
+function renderDivKind(list) {
+  var m = {}, back = 0, tot = 0;
+  list.forEach(function (d) {
+    if (d.refund) { back += d.net; return; }
+    var g = m[d.kind] || (m[d.kind] = { k: d.kind, n: 0, net: 0, gross: 0 }); g.n++; g.net += d.net; g.gross += d.gross; tot += d.net;
+  });
+  var ks = Object.keys(m).sort().map(function (k) { return m[k]; });
+  $('dvKind').innerHTML = ks.map(function (g) {
+    return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + (KC[g.k] || PAL[8]) + '"></span><div><div class="n">' + esc(g.k) + '</div><div class="s">' + g.n + (g.n === 1 ? ' uitkering' : ' uitkeringen') + ' · bruto ' + eur(g.gross) + '</div></div></div>' +
+      '<div class="r"><div class="v">' + eur(g.net) + '</div><div class="s">' + pct(tot ? g.net / tot : 0).replace('+', '') + '</div></div></div>';
+  }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
+  $('dvKindInfo').hidden = !back;
+  $('dvKindInfo').textContent = 'Terugstortingen van makelaarsloon (' + eur(back) + ') zijn geen dividend en tellen hier niet mee.';
+  if (S.charts.dvk) S.charts.dvk.destroy();
+  S.charts.dvk = new Chart($('dvKindChart'), {
+    type: 'doughnut',
+    data: { labels: ks.map(function (g) { return g.k; }), datasets: [{ data: ks.map(function (g) { return g.net; }), backgroundColor: ks.map(function (g) { return KC[g.k] || PAL[8]; }), borderColor: css('--card'), borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
+  });
+}
+/* Export: altijd alle brokers samen, want de aangifte gaat over alles */
+function expRows(y) {
+  return S.data.scopes.ALL.dividends.filter(function (d) { return !d.refund && d.key.slice(0, 4) === y; })
+    .sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+}
+function divName(d) { return d.ticker ? nameOf(d.ticker) : d.name; }
+function renderExport(keep) {
+  var yrs = [];
+  S.data.scopes.ALL.dividends.forEach(function (d) { var y = d.key.slice(0, 4); if (!d.refund && yrs.indexOf(y) < 0) yrs.push(y); });
+  yrs.sort().reverse();
+  var sel = $('dvExpYear'), old = sel.value, prev = String(new Date().getFullYear() - 1);
+  if (!keep) {
+    sel.innerHTML = yrs.map(function (y) { return '<option>' + y + '</option>'; }).join('');
+    sel.value = yrs.indexOf(old) > -1 ? old : yrs.indexOf(prev) > -1 ? prev : yrs[0] || '';
+  }
+  var all = expRows(sel.value), st = all.filter(function (d) { return d.kind === 'Aandelen'; });
+  var names = function (l) { var o = []; l.forEach(function (d) { var n = divName(d); if (o.indexOf(n) < 0) o.push(n); }); return o.map(esc).join(', '); };
+  var unk = all.filter(function (d) { return d.kind === 'Onbekend'; }), noG = st.filter(function (d) { return d.noGross; }), noN = st.filter(function (d) { return d.noNet; });
+  $('dvExpInfo').innerHTML = st.length + (st.length === 1 ? ' uitkering' : ' uitkeringen') + ' van aandelen, van al je brokers samen. ETF\'s zitten er niet in.' +
+    (unk.length ? '<br><span class="neg">Niet opgenomen, want de app weet niet of het een aandeel of ETF is: ' + names(unk) + '.</span>' : '') +
+    (noG.length ? '<br><span class="neg">Brutobedrag ontbreekt in je sheet: ' + names(noG) + '.</span>' : '') +
+    (noN.length ? '<br><span class="neg">Nettobedrag ontbreekt in je sheet, het brutobedrag is gebruikt: ' + names(noN) + '.</span>' : '');
+  $('dvExp').disabled = !st.length;
+  return st;
+}
+$('dvExpYear').onchange = function () { renderExport(true); };
+$('dvExp').onclick = function () {
+  var y = $('dvExpYear').value, btn = this;
+  var rows = renderExport(true).map(function (d) { return { key: d.key, name: divName(d), net: d.net, gross: d.noGross ? null : d.gross }; });
+  btn.disabled = true;
+  window.exportDividendPdf(y, rows, S.data.today).catch(function (e) { toast('PDF maken mislukt: ' + msg(e), 6000); }).then(function () { btn.disabled = false; });
+};
 function renderDividends(sc) {
   fillPeriod($('dvYear'), $('dvMonth'), sc.dividends.map(function (d) { return d.key; }));
   var y = $('dvYear').value, m = $('dvMonth').value;
@@ -764,6 +822,7 @@ function renderDividends(sc) {
   $('dvSrc').innerHTML = items.map(function (x, i) {
     return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + PAL[i % PAL.length] + '"></span><span class="n" style="font-weight:500">' + esc(x[0]) + '</span></div><div class="r"><div class="v">' + eur(x[1]) + '</div><div class="s">' + pct(net ? x[1] / net : 0).replace('+', '') + '</div></div></div>';
   }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
+  renderDivKind(list); renderExport();
   if (S.charts.dv) S.charts.dv.destroy();
   S.charts.dv = new Chart($('dvChart'), {
     type: 'doughnut',
@@ -838,7 +897,7 @@ var F = {
 };
 var BY = {
   buy: ['date', 'broker', 'ticker', 'name', 'kind', 'qty', 'price', 'currency', 'fx', 'fees', 'tobPct', 'tob'],
-  dividend: ['date', 'ticker', 'name', 'amount', 'rv'],
+  dividend: ['date', 'broker', 'ticker', 'name', 'amount', 'rv'],
   deposit: ['date', 'broker', 'amount', 'currency']
 };
 BY.sell = BY.buy; BY.withdrawal = BY.deposit;

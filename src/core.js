@@ -147,7 +147,8 @@ function calc_(txs, px, meta, warn) {
       tot.fees += t.fees * t.costEur;
       if (t.ticker) posDiv[t.ticker] = (posDiv[t.ticker] || 0) + net;
       divs.push({ key: t.key, ticker: t.ticker, name: t.name || (hold[t.ticker] && hold[t.ticker].name) || t.ticker || 'Onbekend',
-        broker: t.broker, gross: t.dividendGross === false ? net + rv : gross, rv: rv, net: net });
+        broker: t.broker, gross: t.dividendGross === false ? net + rv : gross, rv: rv, net: net,
+        kind: t.dkind || 'Onbekend', refund: !!t.refund, noGross: !!t.noGross, noNet: !!t.noNet });
       flows.push([t.date, net - t.fees * t.costEur]);
     } else if (t.type === 'deposit') {
       tot.deposits += (t.amount || t.qty * t.price) * t.eur;
