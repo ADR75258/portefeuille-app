@@ -563,7 +563,7 @@ export const api = {
     check(t);
     const x = ls.get('tax', { base: {} });
     x.base = x.base || {};
-    if (s.year && s.base !== undefined && s.base !== '') x.base[String(s.year)] = Math.max(0, num_(s.base));
+    Object.keys(s.base || {}).forEach(y => { const v = num_(s.base[y]); if (v > 0) x.base[y] = v; else delete x.base[y]; }); // leeg = zoals het jaar ervoor
     ls.set('tax', x);
     return true;
   },

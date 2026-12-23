@@ -295,7 +295,7 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
   let base = BASE_EXEMPT, pots = []; // overgedragen vrijstelling per jaar van herkomst, oudste eerst
   for (let yr = 2026; yr <= last; yr++) {
     const sales = years[yr] || [];
-    base = Math.max(base, Number((cfgTax.base || {})[yr]) || 0); // indexering: een ingevuld bedrag geldt ook voor de volgende jaren, nooit onder 10.000
+    if (yr > 2026) base = Math.max(base, Number((cfgTax.base || {})[yr]) || 0); // 2026 is het eerste jaar: altijd 10.000, niets overgedragen. Daarna indexering: een ingevuld bedrag geldt ook voor de volgende jaren, nooit onder 10.000
     pots = pots.filter(p => yr - p.y <= CARRY_YEARS);
     const gains = sales.reduce((s, x) => s + Math.max(0, x.gain), 0), losses = sales.reduce((s, x) => s + Math.max(0, -x.gain), 0);
     const result = gains - losses, net = Math.max(0, result);
@@ -317,7 +317,7 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
   const uGains = known.reduce((s, x) => s + Math.max(0, x.gain), 0), uLosses = known.reduce((s, x) => s + Math.max(0, -x.gain), 0);
   const now = out.find(y => String(y.year) === today.slice(0, 4));
   const ifAll = now ? Math.max(0, now.result + uGains - uLosses - now.exempt) * TAX_RATE : 0; // taks als je vandaag alles verkoopt
-  return { years: out.reverse(), rate: TAX_RATE, held: heldThen, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, costGain: known.reduce((s, x) => s + x.costGain, 0), noPhoto: uniq_(open.filter(x => x.noPhoto).map(x => x.ticker)), taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
+  return { years: out.reverse(), baseSet: cfgTax.base || {}, rate: TAX_RATE, held: heldThen, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, costGain: known.reduce((s, x) => s + x.costGain, 0), noPhoto: uniq_(open.filter(x => x.noPhoto).map(x => x.ticker)), taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
 }
 /* Eén lijn per ronde (van eerste aankoop tot alles verkocht is) en per jaar, met daarin elke verkoop apart in sells.
    Meerdere lijnen uit Old portfolio voor dezelfde verkoop komen samen. */

@@ -952,7 +952,7 @@ function renderTax() {
   $('txYear').innerHTML = T.years.slice().reverse().map(function (y) { return '<button class="chip ' + (y === Y ? 'on' : '') + '" aria-pressed="' + (y === Y) + '" data-y="' + y.year + '">' + y.year + '</button>'; }).join('');
   $('txHero').innerHTML = '<div class="lbl">Te betalen meerwaardetaks ' + Y.year + '</div><div class="big">' + eur(Y.tax) + '</div>' +
     '<div class="sub">' + (Y.taxable > 0 ? '10% op ' + eur(Y.taxable) + ' boven je vrijstelling' : 'Nog ' + eur(Y.remaining) + ' vrijstelling over') + '</div>';
-  var now = String(Y.year) === S.data.today.slice(0, 4), O = T.open;
+  var now = String(Y.year) === S.data.today.slice(0, 4), O = T.open, first = Y.year === 2026;
   $('txKpis').innerHTML = kpiHtml([['Gerealiseerd ' + Y.year, eurS(Y.result), cls(Y.result)]].concat(now ? [['Ongerealiseerd vandaag', eurS(O.result), cls(O.result)]] : []));
   $('txRealH').textContent = 'Gerealiseerd in ' + Y.year;
   $('txCalc').innerHTML = '<b>Berekening van de taks</b>' +
@@ -961,10 +961,12 @@ function renderTax() {
     (Y.histCut > 0.005 ? '<div class="hint" style="margin:10px 0 0">Door je hogere aankoopprijs van vóór 2026 telt ' + eur(Y.histCut) + ' meerwaarde niet mee. Je broker houdt daar geen rekening mee: die aankoopprijs moet je zelf bewijzen in je aangifte.</div>' : '') +
     (Y.extra.length ? '<div class="hint neg" style="margin:10px 0 0">Wel verkocht in Transactions, maar niet in Old portfolio, dus niet meegeteld: ' + esc(Y.extra.map(function (x) { return nameOf(x.ticker) + ' (' + dfmt(x.key) + ')'; }).join(', ')) + '.</div>' : '');
   $('txEx').innerHTML = '<b>Vrijstelling ' + Y.year + '</b>' +
-    kvRow('Overgedragen uit vorige jaren', eur(Y.carry)) + kvRow('Basisvrijstelling', eur(Y.base)) + kvRow('Totaal', eur(Y.exempt)) +
-    kvRow('Gebruikt van overgedragen', eur(Y.usedCarry)) + kvRow('Gebruikt van basis', eur(Y.usedBase)) + kvRow('Nog over', eur(Y.remaining), 'pos') +
-    kvRow('Naar ' + (Y.year + 1) + ' over te dragen', eur(Y.nextCarry)) +
-    '<div class="hint" style="margin:10px 0 0">' + (now ? 'Voorlopig, tot 31 december. ' : '') + 'Je overgedragen vrijstelling gaat er altijd eerst af. Van de eerste € 1.000 van je basisvrijstelling gaat wat je niet gebruikt mee naar het volgende jaar, 5 jaar lang.</div>';
+    (first ? kvRow('Basisvrijstelling', eur(Y.base)) + kvRow('Gebruikt', eur(Y.usedBase)) :
+      kvRow('Overgedragen uit vorige jaren', eur(Y.carry)) + kvRow('Basisvrijstelling', eur(Y.base)) + kvRow('Totaal', eur(Y.exempt)) +
+      kvRow('Gebruikt van overgedragen', eur(Y.usedCarry)) + kvRow('Gebruikt van basis', eur(Y.usedBase))) +
+    kvRow('Nog over in ' + Y.year, eur(Y.remaining), 'pos') +
+    '<div style="height:14px"></div><b>Pas voor ' + (Y.year + 1) + '</b>' + kvRow('Mee te nemen naar ' + (Y.year + 1), eur(Y.nextCarry)) +
+    '<div class="hint" style="margin:10px 0 0">' + (now ? 'Voorlopig, tot 31 december. ' : '') + (first ? '2026 is het eerste jaar van de regeling, dus er is niets overgedragen uit 2025. ' : 'Je overgedragen vrijstelling gaat er altijd eerst af. ') + 'Van de eerste € 1.000 van je basisvrijstelling gaat wat je niet gebruikt mee naar het volgende jaar, 5 jaar lang.</div>';
   var rows = Y.rows.filter(function (s) { return s.row; }), part = Y.sales.filter(function (s) { return s.partial; }), add = function (l, f) { return l.reduce(function (a, x) { return a + f(x); }, 0); };
   var oldPl = add(rows, function (s) { return s.proceeds - s.basis; }), oldG = add(rows, function (s) { return s.gain; }), partG = add(part, function (s) { return s.gain; });
   var odd = rows.filter(function (s) { return s.diffBuy || s.diffSale; });
@@ -1000,14 +1002,28 @@ function renderTax() {
   count('txListN', Y.sales, function (s) { return s.noTx || s.missingQty || (s.diffs && s.diffs.length) || noPh(s); });
   count('txOpenN', O.list, noPh);
   count('txHeldN', T.held, function (x) { return !x.ph; });
-  $('txSet').innerHTML = '<h3>Instellingen</h3>' +
-    '<label class="fld"><span>Basisvrijstelling vanaf ' + Y.year + ' (wordt geïndexeerd)</span><input id="txBase" type="text" inputmode="decimal" value="' + nf2.format(Y.base).replace(/,00$/, '') + '"></label>' +
+  // basisvrijstelling per jaar: 2026 ligt vast, de volgende jaren (tot en met volgend jaar) vul je zelf in na de indexering
+  var by = [], lastY = T.years[0].year + 1, prev = 10000;
+  for (var y = 2027; y <= lastY; y++) by.push(y);
+  var amt = function (v) { return nf2.format(v).replace(/,00$/, ''); };
+  $('txSet').innerHTML = '<h3>Basisvrijstelling per jaar</h3>' + kvRow('2026', eur(10000)) +
+    by.map(function (y) {
+      var v = Number((T.baseSet || {})[y]) || 0, h = '<label class="fld"><span>' + y + '</span><input type="text" inputmode="decimal" data-y="' + y + '" placeholder="leeg = ' + amt(prev) + '" value="' + (v ? amt(v) : '') + '"></label>';
+      prev = Math.max(prev, v); return h;
+    }).join('') +
+    '<div class="hint" style="margin:0 0 12px">Vul het geïndexeerde bedrag in zodra het bekend is. Laat je een jaar leeg, dan geldt het bedrag van het jaar ervoor.</div>' +
     '<button class="btn s" id="txSave">Opslaan</button>';
   $('txSave').onclick = function () {
-    var b = pnum($('txBase').value);
-    if (b < 10000) { toast('De basisvrijstelling is minstens € 10.000.'); return; }
+    var base = {}, low = 10000, bad = '';
+    $('txSet').querySelectorAll('input').forEach(function (i) {
+      var y = i.getAttribute('data-y'), raw = i.value.trim(), v = raw ? pnum(raw) : 0;
+      base[y] = raw ? v : '';
+      if (raw && !(v >= low)) bad = bad || 'Het bedrag voor ' + y + ' moet minstens ' + eur(low) + ' zijn.';
+      else if (raw) low = v;
+    });
+    if (bad) { toast(bad); return; }
     this.disabled = true;
-    call('saveTaxSettings', S.token, { year: Y.year, base: b })
+    call('saveTaxSettings', S.token, { base: base })
       .then(function () { toast('Opgeslagen.'); return load(true); }).catch(function (e) { toast(msg(e)); });
   };
 }
