@@ -132,6 +132,17 @@ nav .plus span.pl{background:var(--acc);color:#fff;border-radius:50%;width:38px;
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-bottom:10px}
 .chk input{width:20px;height:20px;margin-top:1px}
 h3{font-size:15px;margin:0 0 10px}
+.fld{position:relative}
+.ac{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:4;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
+.ac button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;font-size:14px;line-height:1.3;cursor:pointer}
+.ac button:last-child{border-bottom:0}
+.ac button:active{background:var(--acc2)}
+.ac small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;font-size:16px;cursor:pointer}
+.two button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.priv x-pv{filter:blur(.45em);-webkit-user-select:none;user-select:none}
+.priv #mPhoto:not(:focus),.priv #mYahoo:not(:focus),.priv #addFields input:not([type=date]):not([data-f=broker]):not(:focus):not(:placeholder-shown){filter:blur(6px)}
 .hint{font-size:12.5px;color:var(--mut);margin:-4px 0 10px}
 </style>
 </head>
@@ -383,6 +394,57 @@ function busy(on) { busyN += on ? 1 : -1; $('bar').hidden = busyN <= 0; }
 var toastT;
 function toast(t, ms) { var el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, ms || 3200); }
 
+/* ---------------- Bedragen en namen vervagen ----------------
+   Zet elk bedrag, aantal en elke naam van een aandeel in <x-pv>; de stijl vervaagt die zolang de modus aan staat.
+   Percentages blijven leesbaar. */
+var PV_NUM = '[+−-]?\\s?€\\s?\\d[\\d.,]*|[+−-]?\\d[\\d.]*(?:,\\d+)?(?=\\s(?:st|stuks)(?![a-z]))|[+−-]?\\d[\\d.]*,\\d+(?!\\d*\\s?%)', pvFor, pvRe;
+function priv() { return document.documentElement.classList.contains('priv'); }
+function pvRegex() {
+  if (pvRe && pvFor === S.data) return pvRe;
+  var o = {}, d = pvFor = S.data;
+  if (d) {
+    var add = function (v) { v = String(v || '').trim(); if (v.length > 1 && !/^(onbekend|aandelen|etf|stock|dividend)$/i.test(v) && d.brokers.indexOf(v) < 0) o[v] = 1; };
+    d.tickers.forEach(function (t) { add(t.ticker); add(t.name); add(t.ticker.split(':')[1]); });
+    var each = function (l) { (l || []).forEach(function (x) { add(x.name); add(x.ticker); }); };
+    Object.keys(d.names || {}).forEach(function (k) { add(d.names[k]); });
+    each(d.scopes.ALL.positions); each(d.scopes.ALL.sales); each(d.scopes.ALL.dividends);
+    if (d.tax) { d.tax.years.forEach(function (y) { each(y.sales); each(y.rows); each(y.extra); }); (d.tax.noEx || []).forEach(add); }
+  }
+  var n = Object.keys(o).sort(function (a, b) { return b.length - a.length; }).map(function (x) { return x.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); });
+  return pvRe = new RegExp((n.length ? '(?<![\\p{L}\\d])(?:' + n.join('|') + ')(?![\\p{L}\\d])|' : '') + PV_NUM, 'gu');
+}
+function pvWrap(root) {
+  if (root.nodeType === 1 && root.closest('.tips,.lock,#setup,script,style,select')) return;
+  var w = document.createTreeWalker(root, 4), l = [], n;
+  if (root.nodeType === 3) l.push(root); else while ((n = w.nextNode())) l.push(n);
+  var re = pvRegex();
+  l.forEach(function (n) {
+    var p = n.parentElement, s = n.nodeValue; re.lastIndex = 0;
+    if (!p || p.closest('x-pv,.tips,.lock,#setup,script,style,select') || !re.test(s)) return;
+    var f = document.createDocumentFragment(), i = 0;
+    s.replace(re, function (m) {
+      var at = arguments[arguments.length - 2], x = document.createElement('x-pv');
+      f.appendChild(document.createTextNode(s.slice(i, at))); x.textContent = m; f.appendChild(x); i = at + m.length;
+    });
+    f.appendChild(document.createTextNode(s.slice(i))); p.replaceChild(f, n);
+  });
+}
+var pvObs = new MutationObserver(function (ms) {
+  ms.forEach(function (m) { if (m.type === 'characterData') pvWrap(m.target); else m.addedNodes.forEach(function (n) { if (n.isConnected) pvWrap(n); }); });
+});
+function setPriv(on) {
+  document.documentElement.classList.toggle('priv', on);
+  try { localStorage.setItem('pf_priv', on ? '1' : ''); } catch (e) {}
+  pvObs.disconnect();
+  if (on) { pvObs.observe(document.body, { childList: true, characterData: true, subtree: true }); pvWrap(document.body); }
+}
+/* Grafieken zijn beeld: daar vallen de bedragen op de as en in het tekstballonnetje gewoon weg */
+function mkChart(el, cfg) {
+  if (priv()) { cfg.options.plugins.tooltip = { enabled: false }; if (cfg.options.scales) cfg.options.scales.y.ticks.display = false; }
+  return new Chart(el, cfg);
+}
+try { if (localStorage.getItem('pf_priv')) setPriv(true); } catch (e) {}
+
 /* ---------------- Pincode ---------------- */
 var pinBuf = '', lockMode = 'enter', firstPin = '';
 var LOCK_T = { enter: 'Voer je pincode in', 'new': 'Kies een pincode (4–8 cijfers)', confirm: 'Bevestig je pincode', change: 'Kies een nieuwe pincode', confirm2: 'Bevestig je nieuwe pincode' };
@@ -627,7 +689,7 @@ function drawChart() {
     }
   };
   if (S.charts.main) S.charts.main.destroy();
-  S.charts.main = new Chart($('chart'), cfg);
+  S.charts.main = mkChart($('chart'), cfg);
 }
 
 /* Posities */
@@ -663,7 +725,7 @@ function openPosition(tk) {
     '<div class="chips" id="pRange" style="margin:10px 0 6px;justify-content:space-between"></div>' +
     '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:12px" class="mut"><span><span class="dot" style="background:var(--acc)"></span>Koers</span><span><span class="dot" style="background:var(--mut)"></span>Jouw gem. aankoopkoers</span><span><span class="dot" style="background:var(--pos)"></span>Aankoop</span><span><span class="dot" style="background:var(--neg)"></span>Verkoop</span></div>' +
     kv('Waarde', eur(p.value)) + kv('Winst / verlies', eurS(p.pl) + ' (' + pct(p.plPct) + ')', cls(p.pl)) +
-    kv('Aantal', nf4.format(p.qty)) + kv('Huidige koers', p.price ? nf2.format(p.price) + ' ' + esc(p.cur) : 'onbekend') +
+    kv('Aantal', nf4.format(p.qty) + ' st') + kv('Huidige koers', p.price ? nf2.format(p.price) + ' ' + esc(p.cur) : 'onbekend') +
     kv('Gem. aankoopprijs incl. kosten', eur(p.cost / p.qty)) + kv('Aankoopwaarde', eur(p.cost)) +
     (typeof p.chg === 'number' ? kv('Vandaag', pct(p.chg / 100), cls(p.chg)) : '') +
     kv('Ontvangen dividend (netto)', eur(p.dividends)) + kv('Gewicht in portefeuille', pct(w).replace('+', '')) +
@@ -727,7 +789,7 @@ function drawPosChart(p) {
   });
   var acc = css('--acc'), mut = css('--mut');
   if (S.charts.pos) S.charts.pos.destroy();
-  S.charts.pos = new Chart($('pChart'), {
+  S.charts.pos = mkChart($('pChart'), {
     type: 'line',
     data: { labels: pts.map(function (r) { return r[0]; }), datasets: [
       { data: pts.map(function (r) { return r[1]; }), borderColor: acc, backgroundColor: acc + '22', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.15 },
@@ -762,7 +824,7 @@ function renderAlloc(sc) {
     return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + PAL[i % PAL.length] + '"></span><span class="n" style="font-weight:500">' + esc(x[0]) + '</span></div><div class="r"><div class="v">' + pct(tot ? x[1] / tot : 0).replace('+', '') + '</div><div class="s">' + eur(x[1]) + '</div></div></div>';
   }).join('') : '<div class="empty">Geen gegevens.</div>';
   if (S.charts.al) S.charts.al.destroy();
-  S.charts.al = new Chart($('alChart'), {
+  S.charts.al = mkChart($('alChart'), {
     type: 'doughnut',
     data: { labels: items.map(function (x) { return x[0]; }), datasets: [{ data: items.map(function (x) { return x[1]; }), backgroundColor: items.map(function (x, i) { return PAL[i % PAL.length]; }), borderColor: css('--card'), borderWidth: 2 }] },
     options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
@@ -798,7 +860,7 @@ function renderClosed(sc) {
   $('clBrkWrap').hidden = !showB;
   $('clBrk').innerHTML = showB ? groupSales(list, function (s) { return s.broker === 'Onbekend' ? 'Broker onbekend' : s.broker; }).map(function (g) { return groupRow(g); }).join('') : '';
   if (S.charts.cl) S.charts.cl.destroy();
-  S.charts.cl = new Chart($('clChart'), {
+  S.charts.cl = mkChart($('clChart'), {
     type: 'doughnut',
     data: { labels: kinds.map(function (g) { return g.k; }), datasets: [{ data: kinds.map(function (g) { return Math.abs(g.pl); }), backgroundColor: kinds.map(function (g) { return KC[g.k] || PAL[8]; }), borderColor: css('--card'), borderWidth: 2 }] },
     options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eurS(kinds[i.dataIndex].pl); } } } } }
@@ -826,7 +888,7 @@ function renderDivKind(list) {
   $('dvKindInfo').hidden = !back;
   $('dvKindInfo').textContent = 'Terugstortingen van makelaarsloon (' + eur(back) + ') zijn geen dividend en tellen hier niet mee.';
   if (S.charts.dvk) S.charts.dvk.destroy();
-  S.charts.dvk = new Chart($('dvKindChart'), {
+  S.charts.dvk = mkChart($('dvKindChart'), {
     type: 'doughnut',
     data: { labels: ks.map(function (g) { return g.k; }), datasets: [{ data: ks.map(function (g) { return g.net; }), backgroundColor: ks.map(function (g) { return KC[g.k] || PAL[8]; }), borderColor: css('--card'), borderWidth: 2 }] },
     options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
@@ -878,7 +940,7 @@ function renderDividends(sc) {
   }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
   renderDivKind(list); renderExport();
   if (S.charts.dv) S.charts.dv.destroy();
-  S.charts.dv = new Chart($('dvChart'), {
+  S.charts.dv = mkChart($('dvChart'), {
     type: 'doughnut',
     data: { labels: items.map(function (x) { return x[0]; }), datasets: [{ data: items.map(function (x) { return x[1]; }), backgroundColor: items.map(function (x, i) { return PAL[i % PAL.length]; }), borderColor: css('--card'), borderWidth: 2 }] },
     options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
@@ -1115,7 +1177,7 @@ var F = {
   qty: { l: 'Aantal', t: 'num' }, price: { l: 'Koers per stuk', t: 'num' },
   currency: { l: 'Munt', t: 'sel', o: ['EUR', 'USD'] }, fx: { l: 'Wisselkoers', t: 'num' },
   fees: { l: 'Makelaarsloon', t: 'num' }, tob: { l: 'Beurstaks (TOB) in EUR', t: 'num' }, tobPct: { l: 'Beurstaks in %', t: 'num', ph: 'bv. 0,12' },
-  kind: { l: 'ETF of aandeel', t: 'sel', o: ['ETF', 'STOCK'] },
+  kind: { l: 'ETF of Stock', t: 'two', o: [['ETF', 'ETF'], ['STOCK', 'Stock']] },
   rv: { l: 'Roerende voorheffing', t: 'num' }, amount: { l: 'Bedrag', t: 'num' }
 };
 var BY = {
@@ -1147,11 +1209,11 @@ function renderAdd() {
     if (k === 'currency' && !v) v = 'EUR';
     var inp;
     if (f.t === 'sel') inp = '<select data-f="' + k + '">' + (v ? '' : '<option value="">Kies…</option>') + f.o.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
-    else inp = '<input data-f="' + k + '" ' + (f.t === 'num' ? 'type="text" inputmode="decimal"' : 'type="' + f.t + '"') + (f.list ? ' list="' + f.list + '" autocapitalize="characters"' : '') + (f.ph ? ' placeholder="' + f.ph + '"' : '') + ' value="' + esc(v) + '">';
-    html += '<label class="fld" data-w="' + k + '"><span>' + lab + '</span>' + inp + '</label>';
+    else if (f.t === 'two') inp = '<input type="hidden" data-f="' + k + '" value="' + esc(v) + '"><div class="two" role="group" aria-label="' + lab + '">' + f.o.map(function (o) { return '<button type="button" data-kind="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    else inp = '<input data-f="' + k + '" ' + (f.t === 'num' ? 'type="text" inputmode="decimal"' : 'type="' + f.t + '"') + (f.list ? ' data-list="' + f.list + '" autocomplete="off" autocorrect="off" spellcheck="false"' + (k === 'ticker' ? ' autocapitalize="characters"' : '') : '') + (f.ph ? ' placeholder="' + f.ph + '"' : '') + ' value="' + esc(v) + '">';
+    var tag = f.t === 'two' ? 'div' : 'label'; // in een label zou een tik naast de knoppen de eerste kiezen
+    html += '<' + tag + ' class="fld" data-w="' + k + '"><span>' + lab + '</span>' + inp + '</' + tag + '>';
   });
-  html += '<datalist id="dlBroker">' + d.brokers.map(function (b) { return '<option value="' + esc(b) + '">'; }).join('') + '</datalist>';
-  html += '<datalist id="dlTicker">' + d.tickers.map(function (t) { return '<option value="' + esc(t.ticker) + '">' + esc(t.name) + '</option>'; }).join('') + '</datalist>';
   $('addFields').innerHTML = html;
   $('addErr').textContent = '';
   addUpdate();
@@ -1161,7 +1223,37 @@ $('addTypes').addEventListener('click', function (e) {
   S.addType = b.getAttribute('data-ty'); $('addOk').hidden = true; renderAdd();
 });
 function fv(k) { var el = document.querySelector('#addFields [data-f="' + k + '"]'); return el ? el.value.trim() : ''; }
+/* Voorstellen onder Ticker en Broker: hoogstens 5, vlak onder het veld */
+function acHide() { var a = document.querySelector('#addFields .ac'); if (a) a.remove(); }
+function acShow(el) {
+  acHide();
+  var v = el.value.trim().toLowerCase(), d = S.data, l;
+  if (el.getAttribute('data-list') === 'dlBroker') l = d.brokers.filter(function (b) { return b.toLowerCase().indexOf(v) === 0 || d.brokers.some(function (x) { return x.toLowerCase() === v; }); }).map(function (b) { return [b, '']; });
+  else {
+    if (!v) return;
+    var own = S.addType === 'sell' ? d.scopes.ALL.positions.map(function (p) { return p.ticker; }) : null; // verkopen kan enkel wat je hebt
+    var rank = function (t) { var a = t.ticker.toLowerCase(), c = a.split(':')[1] || a, n = t.name.toLowerCase(); return c.indexOf(v) === 0 || a.indexOf(v) === 0 ? 0 : n.indexOf(v) === 0 ? 1 : a.indexOf(v) > -1 || n.indexOf(v) > -1 ? 2 : 9; };
+    l = d.tickers.filter(function (t) { return rank(t) < 9 && (!own || own.indexOf(t.ticker) > -1); }).sort(function (a, b) { return rank(a) - rank(b) || a.name.localeCompare(b.name); }).map(function (t) { return [t.ticker, t.name]; });
+  }
+  if (!l.length || (l.length === 1 && l[0][0].toLowerCase() === v)) return;
+  var box = document.createElement('div'); box.className = 'ac';
+  box.innerHTML = l.slice(0, 5).map(function (x) { return '<button type="button" tabindex="-1" data-v="' + esc(x[0]) + '">' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</button>'; }).join('');
+  el.parentNode.appendChild(box);
+}
+$('addFields').addEventListener('focusin', function (e) { if (e.target.getAttribute('data-list')) acShow(e.target); else acHide(); });
+$('addFields').addEventListener('focusout', acHide);
+$('addFields').addEventListener('mousedown', function (e) { if (e.target.closest('.ac')) e.preventDefault(); }); // veld houdt de focus tot je kiest
+$('addFields').addEventListener('click', function (e) {
+  var b = e.target.closest('.ac button'), k = e.target.closest('[data-kind]');
+  if (b) {
+    e.preventDefault();
+    var el = b.closest('.fld').querySelector('input'); el.value = b.getAttribute('data-v');
+    el.dispatchEvent(new Event('input', { bubbles: true })); acHide(); el.blur();
+  } else if (k) { document.querySelector('#addFields [data-f="kind"]').value = k.getAttribute('data-kind'); $('addErr').textContent = ''; addUpdate(); }
+});
 function addUpdate() {
+  var kv = fv('kind');
+  document.querySelectorAll('#addFields [data-kind]').forEach(function (b) { var on = b.getAttribute('data-kind') === kv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   var fxw = document.querySelector('#addFields [data-w="fx"]');
   if (fxw) fxw.hidden = fv('currency') === 'EUR';
   var s = '';
@@ -1177,6 +1269,7 @@ function addUpdate() {
 $('addFields').addEventListener('input', function (e) {
   $('addErr').textContent = ''; $('addOk').hidden = true;
   if (e.target.getAttribute('data-f') === 'ticker') tickerLookup(e.target.value);
+  if (e.target.getAttribute('data-list')) acShow(e.target);
   addUpdate();
 });
 var lookT, lookSeq = 0;
@@ -1225,7 +1318,7 @@ $('addSave').onclick = function () {
   else if ((ty === 'deposit' || ty === 'withdrawal') && !(tx.amount > 0)) err = 'Vul het bedrag in.';
   else if (tx.ticker && !/^[A-Z0-9.\-]+(:[A-Z0-9.\-]+)?$/i.test(tx.ticker)) err = 'Gebruik het Google-formaat, bv. EPA:CW8.';
   else if (tx.date > S.data.today) err = 'De datum ligt in de toekomst.';
-  else if ((ty === 'buy' || ty === 'sell') && document.querySelector('#addFields [data-f="kind"]') && !tx.kind) err = 'Kies ETF of aandeel.';
+  else if ((ty === 'buy' || ty === 'sell') && document.querySelector('#addFields [data-f="kind"]') && !tx.kind) err = 'Kies ETF of Stock.';
   var left = null;
   if (!err && ty === 'sell') {
     var bk = Object.keys(S.data.scopes).find(function (b) { return b.toLowerCase() === tx.broker.toLowerCase(); });
@@ -1263,6 +1356,8 @@ $('btnRefresh').onclick = function () { load(); };
 $('btnSettings').onclick = function () {
   var u = (S.data && S.data.historyUpdated) || 'nog niet';
   $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px">Instellingen</h3>' +
+    '<button class="btn s" id="sPriv">' + (priv() ? 'Bedragen en namen weer tonen' : 'Bedragen en namen vervagen') + '</button>' +
+    '<div class="hint" style="margin:6px 2px 0">Handig om de app aan iemand te laten zien. Percentages blijven leesbaar.</div>' +
     '<button class="btn s" id="sMap">Kolomkoppeling aanpassen</button>' +
     '<button class="btn s" id="sHist">Grafiek opnieuw opbouwen</button>' +
     '<div class="hint" style="margin:6px 2px 0">Laatst opgebouwd: ' + esc(u) + '. Dit gebeurt elke dag automatisch bij het openen.</div>' +
@@ -1270,9 +1365,10 @@ $('btnSettings').onclick = function () {
     '<button class="btn s" id="sSheet">Andere sheet koppelen / afmelden bij Google</button>' +
     '<button class="btn s" id="sLock">Vergrendelen</button>' +
     '<div class="hint" id="sVer" style="margin-top:10px"></div>' +
-    '<div class="hint" style="margin-top:14px">Je gegevens staan alleen in je eigen Google Sheet' + (S.data && S.data.email ? ' (' + esc(S.data.email) + ')' : '') + '. Koersen en historische slotkoersen komen van Yahoo Finance. Instellingen en je pincode staan enkel op deze telefoon.</div>' +
+    '<div class="hint" style="margin-top:14px">Je gegevens staan alleen in je eigen Google Sheet' + (S.data && S.data.email ? ' (<x-pv>' + esc(S.data.email) + '</x-pv>)' : '') + '. Koersen en historische slotkoersen komen van Yahoo Finance. Instellingen en je pincode staan enkel op deze telefoon.</div>' +
     (S.data && S.data.sheets ? '<div class="hint" style="margin-top:8px">Gelezen tabbladen: transacties = ' + esc(S.data.sheets.tx || '–') + ', stortingen = ' + esc(S.data.sheets.dep || '–') + ', dividenden = ' + esc(S.data.sheets.div || '–') + ', verkocht = ' + esc(S.data.sheets.old || '–') + '.</div>' : '');
   openModal();
+  $('sPriv').onclick = function () { var on = !priv(); setPriv(on); closeModal(); if (S.data) render(); toast(on ? 'Bedragen en namen zijn vervaagd.' : 'Bedragen en namen zijn weer zichtbaar.'); };
   $('sMap').onclick = function () { closeModal(); openSetup(); };
   $('sHist').onclick = function () { closeModal(); rebuild(); };
   $('sPin').onclick = function () { closeModal(); showLock('change'); };

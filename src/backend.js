@@ -116,6 +116,21 @@ function autoTxCfg(title, hdr, rows) {
   return { sheet: title, headerRow: 1, cols, typeMap, fxMode: 'auto', costsInEur: true, dividendGross: true,
     kindCol: col(hdr, /etf\/stock|^type$/), tobPctCol: col(hdr, /broker costs in %|beurstaks in %/) };
 }
+/* Kolom met ETF of STOCK in Transactions: eerst naar de inhoud kijken, dan naar de kop, anders kolom E. Onthoudt ook de schrijfwijze. */
+function findKind(cfg, rows) {
+  const used = Object.keys(cfg.cols).map(k => cfg.cols[k]).concat(cfg.tobPctCol || 0), hdr = rows[cfg.headerRow - 1] || [];
+  const data = rows.slice(cfg.headerRow).filter(r => cellDate(r[cfg.cols.date - 1])), free = c => c && !used.includes(c);
+  let best = 0, score = 0.5;
+  for (let c = 1; c <= hdr.length; c++) {
+    if (!free(c)) continue;
+    const v = data.map(r => String(r[c - 1] == null ? '' : r[c - 1]).trim()).filter(Boolean), s = v.length ? v.filter(kindOf).length / v.length : 0;
+    if (s > score) { best = c; score = s; }
+  }
+  const head = hdr.findIndex((h, i) => free(i + 1) && /\betf\b/.test(norm(h))) + 1;
+  const c = best || cfg.kindCol || head || (free(5) && hdr[4] ? 5 : 0), spell = {};
+  if (c) data.forEach(r => { const v = String(r[c - 1] == null ? '' : r[c - 1]).trim(), k = kindOf(v); if (k) spell[k === 'ETF' ? 'ETF' : 'STOCK'] = v; });
+  return { c, spell };
+}
 function txType(v) {
   const l = v.toLowerCase();
   return /sold|verkoop|verkocht|sell/.test(l) ? 'sell' : /bought|koop|gekocht|buy/.test(l) ? 'buy' : /divid/.test(l) ? 'dividend' : 'ignore';
@@ -443,6 +458,8 @@ async function readAll() {
   const want = [cfg.sheet, map.dep, map.div, map.old].filter(Boolean);
   const vals = await getValues(want);
   const V = t => (t ? vals[want.indexOf(t)] || [] : []);
+  const kc = findKind(cfg, V(cfg.sheet));
+  if (kc.c !== (cfg.kindCol || 0) || JSON.stringify(kc.spell) !== JSON.stringify(cfg.kindSpell || {})) { cfg.kindCol = kc.c; cfg.kindSpell = kc.spell; ls.set('cfg', cfg); }
   const label = { bolero: 'Bolero', saxo: 'Saxo' }, spell = { tx: {}, dep: {}, div: {} };
   const txs = mergeBrokers(readTx(cfg, V(cfg.sheet)), label, spell.tx);
   const trades = txs.slice();
@@ -683,13 +700,14 @@ export const api = {
       put(C.date, dateF); put(C.type, tv); put(C.ticker, String(tx.ticker).toUpperCase()); put(C.name, tx.name);
       put(C.currency, tx.currency); put(C.fx, tx.currency !== 'EUR' ? n(tx.fx) : ''); put(C.qty, n(tx.qty)); put(C.price, n(tx.price));
       put(C.fees, n(tx.fees)); put(C.tob, n(tx.tob)); put(C.broker, sheetBroker('tx', tx.broker));
-      put(cfg.kindCol, tx.kind);
+      const kind = (cfg.kindSpell || {})[tx.kind] || tx.kind; // zoals je het zelf schrijft in die kolom
+      put(cfg.kindCol, kind);
       if (cfg.tobPctCol && tx.tobPct !== '' && tx.tobPct != null) vals[cfg.tobPctCol] = prev => { const o = num_(prev && prev[cfg.tobPctCol - 1]); return o > 0 && o < 0.05 ? Math.round(n(tx.tobPct) * 1e6) / 1e8 : n(tx.tobPct); };
       // formules komen van de laatste rij die er het best op lijkt: een verkoop rekent anders dan een aankoop
       const g = (r, c) => String((c && r[c - 1]) == null ? '' : r[c - 1]).trim();
       return appendRow(cfg.sheet, C.date, vals, r => (cfg.typeMap[g(r, C.type)] === ty ? 8 : 0) +
         (g(r, C.currency).toUpperCase() === String(tx.currency || 'EUR').toUpperCase() ? 4 : 0) +
-        (brokerKey(g(r, C.broker)) === brokerKey(tx.broker) ? 2 : 0) + (g(r, cfg.kindCol) === tx.kind ? 1 : 0));
+        (brokerKey(g(r, C.broker)) === brokerKey(tx.broker) ? 2 : 0) + (g(r, cfg.kindCol) === kind ? 1 : 0));
     }
     if (ty === 'deposit' || ty === 'withdrawal') {
       if (!map.dep) throw new Error('Geen tabblad met stortingen gevonden.');
