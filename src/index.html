@@ -74,13 +74,19 @@ main{padding:12px 12px 96px;max-width:720px;margin:0 auto}
 .dp{font-weight:600;font-size:13px;margin:10px 0 0}
 .ds{font-weight:600;font-size:14px;margin:12px 0 0}
 .kv b{white-space:nowrap;margin-left:12px;text-align:right}
-details.card>summary{display:flex;align-items:center;gap:8px;min-height:44px;margin:-10px 0;cursor:pointer;list-style:none;font-weight:700}
-details.card>summary::-webkit-details-marker{display:none}
-details.card>summary small{font-weight:400;font-size:13px;color:var(--mut)}
-details.card>summary small.neg{color:var(--neg)}
-details.card>summary::after{content:"";width:8px;height:8px;margin:-4px 4px 0 auto;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-details.card[open]>summary{margin-bottom:0}
-details.card[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+details>summary{display:flex;align-items:center;gap:8px;min-height:44px;margin:-10px 0;cursor:pointer;list-style:none;font-weight:700}
+details>summary::-webkit-details-marker{display:none}
+details>summary small{font-weight:400;font-size:13px;color:var(--mut)}
+details>summary small.neg{color:var(--neg)}
+details>summary::after{content:"";width:8px;height:8px;margin:-4px 4px 0 auto;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open]>summary{margin-bottom:0}
+details>summary>b{margin-left:auto;white-space:nowrap}
+details>summary:has(>b)::after{margin-left:4px}
+details>summary>span small{display:block}
+details.sub{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+details.sub>summary{margin:-6px 0;font-size:14px}
+.card>summary+details.sub{border-top:0;margin-top:0}
+details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .sect-h{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 10px}
 .sect-h h2{font-size:17px;margin:0}
 select.sm{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 8px;font-size:13px}
@@ -277,20 +283,23 @@ h3{font-size:15px;margin:0 0 10px}
       <div class="sect-h"><h2>Meerwaardetaks</h2></div>
       <div class="chips" id="txYear" role="group" aria-label="Jaar" style="margin-bottom:12px"></div>
       <div class="card hero" style="margin:0 0 12px;border-radius:14px;padding:16px 18px" id="txHero"></div>
-      <div class="kpis" id="txKpis" style="margin-bottom:12px"></div>
-      <div class="sect-h"><h2 style="font-size:15px" id="txRealH">Gerealiseerd</h2></div>
-      <div class="card" id="txCalc"></div>
-      <details class="card"><summary>Verkopen in detail <small id="txListN"></small></summary><div class="list" id="txList"></div></details>
-      <div class="card" id="txEx"></div>
-      <div id="txOpen">
-        <div class="sect-h"><h2 style="font-size:15px">Ongerealiseerd (vandaag)</h2></div>
-        <div class="card" id="txOpenCalc"></div>
-        <details class="card"><summary>Posities in detail <small id="txOpenN"></small></summary><div class="list" id="txOpenList"></div></details>
-      </div>
-      <details class="card"><summary>In bezit op 31/12/2025 <small id="txHeldN"></small></summary><div class="hint" style="margin:4px 0 0">Zo volgt het uit de volgorde van je lijnen in Transactions. Had je hetzelfde aandeel bij beide brokers, dan staat elke rekening apart, met een eigen gemiddelde.</div><div class="list" id="txHeld"></div></details>
-      <div class="card" id="txCheck"></div>
-      <div class="card" id="txSet"></div>
-      <div class="hint" style="margin:0 4px 12px">10% op de meerwaarden van alle rekeningen samen, van 1 januari tot 31 december, zonder makelaarsloon of beurstaks. De verkopen komen uit Old portfolio; aantal, datum en prijs per stuk uit Transactions. Minderwaarden tellen enkel mee in hetzelfde jaar. De oudste stuks worden eerst verkocht (FIFO), per broker apart. Gekocht vóór 2026: de koers op 31/12/2025 is het startpunt. Tot eind 2030 mag je hogere gemiddelde aankoopprijs (per broker apart) de winst tot nul verlagen, maar geen minderwaarde opleveren. Je belegt met opt-out: je broker houdt niets in en je geeft alles zelf aan. Dit is een schatting, geen belastingadvies.</div>
+      <details class="card"><summary><span id="txExH">Vrijstelling</span><b id="txExV"></b></summary>
+        <div id="txEx"></div>
+        <details class="sub"><summary><span>Basisvrijstelling per jaar</span></summary><div id="txSet"></div></details>
+      </details>
+      <details class="card"><summary><span><span id="txRealH">Gerealiseerd</span><small id="txRealN"></small></span><b id="txRealV"></b></summary>
+        <details class="sub"><summary><span>Berekening van de taks</span></summary><div id="txCalc"></div></details>
+        <details class="sub"><summary><span>Verkopen in detail</span><small id="txListN"></small></summary><div class="list" id="txList"></div></details>
+      </details>
+      <details class="card" id="txOpen"><summary><span><span id="txOpenH">Ongerealiseerd</span><small id="txOpenS"></small></span><b id="txOpenV"></b></summary>
+        <div id="txOpenCalc"></div>
+        <details class="sub"><summary><span>Posities in detail</span><small id="txOpenN"></small></summary><div class="list" id="txOpenList"></div></details>
+        <details class="sub"><summary><span>In bezit op 31/12/2025</span><small id="txHeldN"></small></summary><div class="hint" style="margin:4px 0 0">Zo volgt het uit de volgorde van je lijnen in Transactions. Had je hetzelfde aandeel bij beide brokers, dan staat elke rekening apart, met een eigen gemiddelde.</div><div class="list" id="txHeld"></div></details>
+      </details>
+      <details class="card"><summary><span>Zo komt de app aan deze bedragen<small id="txCheckN"></small></span></summary>
+        <div id="txCheck"></div>
+        <div class="hint" style="margin:12px 0 0">10% op de meerwaarden van alle rekeningen samen, van 1 januari tot 31 december, zonder makelaarsloon of beurstaks. De verkopen komen uit Old portfolio; aantal, datum en prijs per stuk uit Transactions. Minderwaarden tellen enkel mee in hetzelfde jaar. De oudste stuks worden eerst verkocht (FIFO), per broker apart. Gekocht vóór 2026: de koers op 31/12/2025 is het startpunt. Tot eind 2030 mag je hogere gemiddelde aankoopprijs (per broker apart) de winst tot nul verlagen, maar geen minderwaarde opleveren. Je belegt met opt-out: je broker houdt niets in en je geeft alles zelf aan. Dit is een schatting, geen belastingadvies.</div>
+      </details>
     </section>
     <!-- Toevoegen -->
     <section id="tab-add" hidden>
@@ -953,15 +962,16 @@ function renderTax() {
   $('txHero').innerHTML = '<div class="lbl">Te betalen meerwaardetaks ' + Y.year + '</div><div class="big">' + eur(Y.tax) + '</div>' +
     '<div class="sub">' + (Y.taxable > 0 ? '10% op ' + eur(Y.taxable) + ' boven je vrijstelling' : 'Nog ' + eur(Y.remaining) + ' vrijstelling over') + '</div>';
   var now = String(Y.year) === S.data.today.slice(0, 4), O = T.open, first = Y.year === 2026;
-  $('txKpis').innerHTML = kpiHtml([['Gerealiseerd ' + Y.year, eurS(Y.result), cls(Y.result)]].concat(now ? [['Ongerealiseerd vandaag', eurS(O.result), cls(O.result)]] : []));
-  $('txRealH').textContent = 'Gerealiseerd in ' + Y.year;
-  $('txCalc').innerHTML = '<b>Berekening van de taks</b>' +
+  var amount = function (id, v) { $(id).textContent = eurS(v); $(id).className = cls(v); };
+  $('txExH').textContent = 'Vrijstelling ' + Y.year; $('txExV').textContent = eur(Y.remaining) + ' over';
+  $('txRealH').textContent = 'Gerealiseerd in ' + Y.year; amount('txRealV', Y.result);
+  $('txOpenH').textContent = 'Ongerealiseerd in ' + Y.year; amount('txOpenV', O.result);
+  $('txCalc').innerHTML =
     kvRow('Gerealiseerde meer- of minderwaarde', eurS(Y.result), cls(Y.result)) + kvRow('Vrijstelling', eur(Y.exempt)) +
     kvRow('Belastbaar', eur(Y.taxable)) + kvRow('Taks (10%)', eur(Y.tax)) +
     (Y.histCut > 0.005 ? '<div class="hint" style="margin:10px 0 0">Door je hogere aankoopprijs van vóór 2026 telt ' + eur(Y.histCut) + ' meerwaarde niet mee. Je broker houdt daar geen rekening mee: die aankoopprijs moet je zelf bewijzen in je aangifte.</div>' : '') +
     (Y.extra.length ? '<div class="hint neg" style="margin:10px 0 0">Wel verkocht in Transactions, maar niet in Old portfolio, dus niet meegeteld: ' + esc(Y.extra.map(function (x) { return nameOf(x.ticker) + ' (' + dfmt(x.key) + ')'; }).join(', ')) + '.</div>' : '');
-  $('txEx').innerHTML = '<b>Vrijstelling ' + Y.year + '</b>' +
-    (first ? kvRow('Basisvrijstelling', eur(Y.base)) + kvRow('Gebruikt', eur(Y.usedBase)) :
+  $('txEx').innerHTML = (first ? kvRow('Basisvrijstelling', eur(Y.base)) + kvRow('Gebruikt', eur(Y.usedBase)) :
       kvRow('Overgedragen uit vorige jaren', eur(Y.carry)) + kvRow('Basisvrijstelling', eur(Y.base)) + kvRow('Totaal', eur(Y.exempt)) +
       kvRow('Gebruikt van overgedragen', eur(Y.usedCarry)) + kvRow('Gebruikt van basis', eur(Y.usedBase))) +
     kvRow('Nog over in ' + Y.year, eur(Y.remaining), 'pos') +
@@ -975,7 +985,7 @@ function renderTax() {
       '<div class="r"><div class="s">gem. aankoop ' + eur(x.h) + '<br>koers ' + (x.ph ? eur(x.ph) : '<span class="neg">onbekend</span>') + '</div></div></div>';
   }).join('') : '<div class="empty">Geen aandelen in bezit op 31/12/2025.</div>';
   var own = Object.keys(S.data.photoAuto).filter(function (k) { return Y.sales.concat(O.list).some(function (s) { return s.ticker === k && s.photo && Math.abs(s.photo / S.data.photoAuto[k] - 1) > 0.1; }); });
-  $('txCheck').innerHTML = '<b>Zo komt de app aan deze bedragen</b>' +
+  $('txCheck').innerHTML =
     kvRow('Lijnen uit Old portfolio in ' + Y.year, String(rows.length)) + kvRow('Verkoop min aankoop op die lijnen', eurS(oldPl), cls(oldPl)) +
     kvRow(T.exCols && !rows.some(function (s) { return T.noEx.indexOf(s.name) > -1; }) ? 'Verschil door 31/12/2025' : 'Verschil door 31/12/2025 en kosten', eurS(oldG - oldPl), cls(oldG - oldPl)) + (part.length ? kvRow('Deelverkopen van wat je nog hebt (' + part.length + ')', eurS(partG), cls(partG)) : '') +
     kvRow('Gerealiseerd', eurS(Y.result), cls(Y.result)) +
@@ -1002,11 +1012,16 @@ function renderTax() {
   count('txListN', Y.sales, function (s) { return s.noTx || s.missingQty || (s.diffs && s.diffs.length) || noPh(s); });
   count('txOpenN', O.list, noPh);
   count('txHeldN', T.held, function (x) { return !x.ph; });
+  // ook met alles dichtgeklapt zie je waar iets na te kijken is
+  var flag = function (id, bad) { $(id).textContent = bad ? 'na te kijken' : ''; $(id).className = bad ? 'neg' : ''; };
+  flag('txRealN', $('txListN').className || Y.extra.length);
+  flag('txOpenS', $('txOpenN').className || $('txHeldN').className);
+  flag('txCheckN', $('txCheck').querySelector('.hint.neg'));
   // basisvrijstelling per jaar: 2026 ligt vast, de volgende jaren (tot en met volgend jaar) vul je zelf in na de indexering
   var by = [], lastY = T.years[0].year + 1, prev = 10000;
   for (var y = 2027; y <= lastY; y++) by.push(y);
   var amt = function (v) { return nf2.format(v).replace(/,00$/, ''); };
-  $('txSet').innerHTML = '<h3>Basisvrijstelling per jaar</h3>' + kvRow('2026', eur(10000)) +
+  $('txSet').innerHTML = kvRow('2026', eur(10000)) +
     by.map(function (y) {
       var v = Number((T.baseSet || {})[y]) || 0, h = '<label class="fld"><span>' + y + '</span><input type="text" inputmode="decimal" data-y="' + y + '" placeholder="leeg = ' + amt(prev) + '" value="' + (v ? amt(v) : '') + '"></label>';
       prev = Math.max(prev, v); return h;
