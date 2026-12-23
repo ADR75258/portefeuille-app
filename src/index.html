@@ -3,10 +3,9 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="theme-color" content="#101e36">
+<meta name="theme-color" content="#060922">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#16233a;--mut:#5d687b;--line:#dfe3ea;--acc:#7d5f1e;--accInk:#fff;--acc2:#f5efe0;--pos:#1a7048;--neg:#b3312f;--hero:#101e36;--heroInk:#f7f3e8;--chip:#e9ecf1;--gold:#d6b874;--hpos:#8fd6ac;--hneg:#f3a39b;--hline:rgba(214,184,116,.45)}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1322;--card:#131f35;--ink:#ece9e0;--mut:#9ba6b8;--line:#283650;--acc:#d6b874;--accInk:#101e36;--acc2:#2b2a26;--pos:#6fcf9b;--neg:#ff8f87;--chip:#1f2d47}}
+:root{color-scheme:dark;--bg:#060922;--card:#0d1240;--ink:#f4f5f9;--mut:#a9aed0;--line:#232a5c;--acc:#f0c97e;--accInk:#1d1503;--acc2:#171d52;--pos:#63dfa8;--neg:#ff8c84;--hero:#060922;--heroInk:#f4f5f9;--chip:#1b2260;--gold:#f0c97e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 button,input,select{font:inherit;color:inherit}
@@ -152,30 +151,88 @@ main.kb{padding-bottom:80vh}
 .priv x-pv{filter:blur(.45em);-webkit-user-select:none;user-select:none}
 .priv #mPhoto:not(:focus),.priv #mYahoo:not(:focus),.priv #addFields input:not([type=date]):not([data-f=broker]):not(:focus):not(:placeholder-shown){filter:blur(6px)}
 .hint{font-size:12.5px;color:var(--mut);margin:-4px 0 10px}
-/* Ontwerp: marineblauw met goud */
-body{font-variant-numeric:tabular-nums}
-.top h1{font-size:20px}
-.hero{border-radius:0!important;border-bottom:3px solid var(--gold)}
-#txHero{border-radius:0!important;padding:14px 16px!important}
-.hero .big{font-size:31px}
-.hi>b,.hero .pos{color:var(--hpos)}.hi>b.neg,.hero .neg{color:var(--hneg)}.hi:first-child>b{color:var(--heroInk)}
-.hi>span,.info{color:var(--heroInk)}.hgrid,.hi.full{border-color:var(--hline)}
-.seg{background:none;border:1px solid var(--hline);border-radius:4px}.seg button{border-radius:3px}.seg button.on{background:var(--gold);color:#101e36}
-.card,.kpi,.ac{border-radius:6px}
-.chip,.btn,.two button,.sum,.kbd,select.sm,.fld input,.fld select,.maprow select,.res{border-radius:4px}
-.chip.on,.btn.p,.two button.on,.kbd,nav .plus span.pl{color:var(--accInk)}
-.sheet{border-radius:10px 10px 0 0}
-.toast{background:#101e36;border:1px solid var(--gold);border-radius:4px}
-.pad button.ok{background:var(--gold);color:#101e36}
+/* Ontwerp: koerskaarsen. Metalen kaarten op nachtblauw, Bolero paars, Saxo blauw */
+@font-face{font-family:"Hanken Grotesk";src:url(font.woff2) format("woff2");font-weight:100 900;font-display:swap}
+html,body{font-family:"Hanken Grotesk",Roboto,sans-serif;font-weight:450;font-variant-numeric:tabular-nums}
+html{background:#060922}body{background:linear-gradient(#060922,#0a0f38) fixed;min-height:100vh}
+#app main{padding:0 0 calc(110px + env(safe-area-inset-bottom))}#app main.kb{padding-bottom:80vh}#setup main{padding:12px 16px 40px}
+.top{background:#060922;padding:12px 20px 6px;z-index:8}.top h1{font-size:19px;font-weight:500;letter-spacing:-.01em}.top .ib{min-width:44px;min-height:44px;align-items:center;justify-content:center}.top-r>div{margin-right:-10px}
+.ink{padding-left:20px;padding-right:20px}
+/* brokerkeuze: kaarten die half achter elkaar steken */
+.seg{gap:0;height:50px;margin:4px -4px 6px;padding:0;background:none;border-radius:0}
+.seg button,.seg button.on{flex:0 1 98px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0 6px 0 28px;margin-left:-14px;border-radius:0 14px 14px 0;font-size:15px;font-weight:600;opacity:1;position:relative;box-shadow:8px 0 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.seg button:first-child{margin:0;border-radius:14px;padding-left:16px}.seg button.on{flex:1 1 0;box-shadow:8px 0 16px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(240,201,126,.75)}
+.t-ov .seg{display:none}.t-ov.laag .seg{display:flex;position:absolute;left:0;right:0;top:100%;margin:0;padding:4px 16px 8px;height:62px;background:#060922;box-shadow:0 12px 18px rgba(6,9,34,.7)}
+.mt-tot{background:linear-gradient(105deg,#10163f,#262f6b 42%,#141b4b 72%,#2e3878)!important;color:#f0c97e!important}
+.mt-paars{background:linear-gradient(105deg,#5c1a63,#8f3396 42%,#702176 70%,#9c3fa3)!important;color:#fff!important}
+.mt-blauw{background:linear-gradient(105deg,#051478,#0a44d6 42%,#06248f 70%,#1650e4)!important;color:#fff!important}
+.mt-roos{background:linear-gradient(105deg,#541a32,#a8456c 42%,#86294f 70%,#b85079)!important;color:#fff!important}
+.mt-smaragd{background:linear-gradient(105deg,#073527,#177a5b 42%,#0f5f47 70%,#1f8f6c)!important;color:#fff!important}
+.mt-grijs{background:linear-gradient(105deg,#2c3550,#566181 42%,#3d4764 70%,#616d8f)!important;color:#fff!important}
+/* overzicht */
+.sky{position:relative;background:linear-gradient(#060922 0,#07146a 30%,#2a1c7c 52%,#7c2882 78%,#b9566a)}.sky>*{position:relative}.sky>svg.st{position:absolute;inset:0 0 auto;width:100%}
+.stapel{padding:4px 14px 0}.stapel button{display:block;width:auto;height:90px;margin-bottom:-48px;border:0;border-radius:24px;text-align:left;padding:11px 20px;font-weight:650;font-size:15px;cursor:pointer;box-shadow:0 -12px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.28)}.stapel button span{display:block;height:100%}
+.kaart{position:relative;margin:0 14px;height:228px;border-radius:24px;overflow:hidden;padding:16px 20px;background:linear-gradient(128deg,#222b66,#0b1036 48%,#1b2355);box-shadow:0 26px 40px rgba(0,0,0,.45),0 -12px 28px rgba(0,0,0,.42),inset 0 0 0 1px rgba(240,201,126,.42);color:#fff;--c1:#f0c97e;--c2:#c3cae4}
+.gu{position:absolute;inset:0;width:100%;height:100%;color:var(--c1)}
+.k-paars{background:linear-gradient(128deg,#a044a8,#5f1b67 50%,#842d8b);--c1:#ffe3ff;--c2:#f8e6fa}.k-blauw{background:linear-gradient(128deg,#1f59ec,#06248f 50%,#1444cc);--c1:#dfe8ff;--c2:#e4ebff}.k-roos{background:linear-gradient(128deg,#b85079,#62203c 50%,#973a60);--c1:#ffe0ec;--c2:#ffe9f1}.k-smaragd{background:linear-gradient(128deg,#1f8f6c,#083d2d 50%,#15694f);--c1:#d5ffef;--c2:#e2fff4}.k-grijs{background:linear-gradient(128deg,#566181,#2c3550 50%,#48536f);--c1:#eef2ff;--c2:#eef2ff}
+.kaart .kt{position:relative;font-size:15px;font-weight:650;color:var(--c1)}.kaart .lbl{position:relative;margin-top:20px;font-size:14px;color:var(--c2)}
+.groot{position:relative;display:block;font-weight:500;letter-spacing:-.05em;line-height:1.06;white-space:nowrap;color:var(--k,#f4f5f9);font-size:min(var(--fs,54px),calc((100vw - 80px)/var(--n,4)))}.groot i{font-style:normal;font-size:.46em;letter-spacing:-.02em}.groot .e{margin-right:.12em}
+.kaart .groot{--fs:58px;margin:2px 0 0 -2px}.kaart .groot i{color:var(--c1)}
+.kr{position:absolute;left:20px;right:20px;bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}.kr>span{display:flex;align-items:center;gap:3px;font-size:13px;color:var(--c2)}.kr>b{font-size:21px;font-weight:600;color:#8ff0c0;white-space:nowrap}.kr>b.neg{color:#ffc2bc}
+.info{color:inherit;width:30px;height:30px;margin:-8px -8px -8px -7px;align-items:center;justify-content:center;opacity:.85}
+.evh{display:flex;justify-content:space-between;align-items:baseline;padding:22px 20px 4px;color:#fff}.evh>b{font-size:17px;font-weight:600}.evh .mut{color:#fff}.evh .pos{color:#a8f5cd;font-weight:600}.evh .neg{color:#ffc2bc;font-weight:600}
+.sky .cv{height:246px;margin-left:-4px}.ax{position:absolute;left:14px;font-size:11.5px;color:#fff;pointer-events:none;padding:1px 6px;border-radius:4px}#axHi{top:0}#axLo{bottom:26px;background:rgba(6,9,34,.72)}
+#rangeChips,#pRange{padding:14px 14px 0}#pRange{padding:0}#rangeChips .chip,#pRange .chip{background:none;color:var(--mut);min-width:42px;height:38px;padding:0 6px;font-size:14px;border-radius:99px}
+#rangeChips .chip.on,#pRange .chip.on,.btn.p,.kbd,nav .plus span.pl{background:linear-gradient(100deg,#e2b25c,#fbe2a8 52%,#dba94f);color:#1d1503;font-weight:650}
+.leg{display:flex;gap:18px;padding:10px 20px 0;font-size:12.5px;color:var(--mut)}.leg i{display:inline-block;width:16px;border-top:3px solid var(--acc);vertical-align:middle;margin-right:6px}.leg span+span i{border-top:2px dashed #dfe2f5}
+.hgrid{gap:17px 16px;margin:0;padding:24px 20px 0;border:0}.hi>span{color:var(--mut);font-size:12.5px;opacity:1}.hi>b{font-size:16px;letter-spacing:-.015em;color:var(--pos)}.hi>b.neg{color:var(--neg)}.hi:first-child>b{color:var(--ink)}
+.sect-h{margin:0;padding:30px 20px 6px;gap:10px}.sect-h h2{font-size:22px;font-weight:550;letter-spacing:-.02em}.sect-h.ttl{padding-top:20px;flex-wrap:wrap}.sect-h.ttl>div{margin:0 -2px 0 -6px}.sect-h.ttl h2{font-size:31px;font-weight:500;letter-spacing:-.035em;line-height:1.05}
+select.sm{border:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0c97e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right center/14px no-repeat;-webkit-appearance:none;appearance:none;color:var(--acc);font-size:15px;padding:9px 18px 9px 6px;max-width:40vw;text-overflow:ellipsis}select option{background:#0d1240;color:#f4f5f9}
+.row{padding:14px 0}.row .n{font-size:16.5px;font-weight:600}.row .v{font-size:16.5px}.row .s{font-size:13px}.row .s,.vk small{line-height:1.4}
+.prow{padding:15px 0}.prow .hd{align-items:center;gap:12px}.prow .hd>.tx{flex:1;min-width:0}.prow .tx>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.prow .n{min-width:0;overflow-wrap:anywhere}.prow .l3{margin-top:7px}
+.ld{flex:none;position:relative;width:46px;height:34px}.ld i{position:absolute;left:2px;top:3px;width:42px;height:28px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}.ld i:not(:only-child){left:0;top:0;width:39px;height:26px}.ld i+i{left:7px!important;top:8px!important}
+/* tabs met gouden lijn */
+#alChips,#addTypes,#txYear{gap:0 24px;padding:4px 20px 0}#addTypes{flex-wrap:nowrap;justify-content:space-between;gap:0 6px}#alChips .chip,#txYear .chip{font-size:15.5px}#addTypes .chip{font-size:min(15.5px,4vw)}
+#alChips .chip,#addTypes .chip,#txYear .chip{background:none;border-radius:0;padding:0;min-height:44px;color:var(--mut);position:relative}
+#alChips .on,#addTypes .on,#txYear .on{color:#fff;font-weight:600}#alChips .on::after,#addTypes .on::after,#txYear .on::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:#f0c97e}
+/* lijsten met metaal */
+.tek svg{display:block;width:100%;height:auto}
+.vk{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.vk:last-child{border-bottom:0}.vk>i{flex:none;width:34px;height:22px;border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4)}.vk>div{min-width:0}.vk>div+div{flex:none;margin-left:auto;text-align:right;white-space:nowrap}.vk b{font-weight:600;font-size:16.5px;overflow-wrap:anywhere}.vk small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.rg{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--mut)}.rg b{font-weight:600;font-size:16.5px;color:var(--ink);white-space:nowrap}.rg b.pos{color:var(--pos)}.rg b.neg{color:var(--neg)}
+.kop{padding:10px 20px 0}.kop>span{font-size:14px;color:var(--mut)}.kop .pos{--k:var(--pos)}.kop .neg{--k:var(--neg)}
+.hint{font-size:13.5px;line-height:1.45}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px 0}.duo>div{border-radius:16px;padding:13px 14px;font-size:13px;line-height:1.45;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);min-width:0}.duo strong{display:block;font-size:14.5px;font-weight:650}.duo b{display:block;font-size:clamp(17px,5.3vw,21px);font-weight:600;letter-spacing:-.025em;margin:10px 0 4px;white-space:nowrap}.duo b.pos{color:#b4f7d2}.duo b.neg{color:#ffd0cb}
+.papier{margin:28px 20px 0;background:#f5eddd;color:#10163f;padding:18px 18px 16px;border-radius:3px;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,0 100%);position:relative}.papier::after{content:"";position:absolute;right:0;top:0;width:26px;height:26px;background:linear-gradient(45deg,#d2c3a4 50%,transparent 50%)}.papier .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-right:18px;font-weight:650;font-size:16px;line-height:1.25}.papier select.sm{color:#7c2882;font-weight:650;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c2882' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}.papier .hint{margin:4px 0 14px;color:#474a6b}.papier .neg{color:#a3222a}.papier .btn{background:#10163f;color:#f5eddd;border-radius:8px}
+/* taks */
+.boog{position:relative;margin-top:4px;background:linear-gradient(#060922 0,#07146a 34%,#2a1c7c 62%,#7c2882);text-align:center;color:#fff}.boog svg{display:block;width:100%;height:auto}.boog .m0{position:absolute;left:0;right:0;top:41%}.boog .lbl,.boog .sub{font-size:13.5px;color:#eceafb}.boog .groot{--fs:54px;margin:2px 0 4px}
+#tab-tx>details{padding:0 20px;border-bottom:1px solid var(--line)}#tab-tx>details>summary{margin:0;min-height:58px;padding:8px 0;font-size:16.5px;font-weight:550}#tab-tx>details>summary b{font-weight:600}#tab-tx>details[open]{padding-bottom:18px}details>summary::after{border-color:var(--acc)}
+/* nieuw */
+.bon{height:auto;min-height:150px;margin:14px 16px 8px}.bon .gu{height:76%}.bon .lbl{margin-top:14px}.bon .groot{--fs:44px}.bon .sub{position:relative;font-size:13.5px;color:var(--c2);margin-top:4px;min-height:19px}
+#addFields .fld{display:flex;align-items:center;gap:10px;min-height:53px;margin:0;border-bottom:1px solid var(--line)}#addFields .fld>span{flex:none;max-width:52%;font-size:15px;margin:0;line-height:1.25}#addFields .fld>span small{display:block;font-size:12px}
+#addFields .fld input,#addFields .fld select{flex:1;min-width:0;width:auto;height:52px;padding:0;border:0;border-radius:0;background:none;text-align:right;font-size:18px;font-weight:550}#addFields .fld select{text-align-last:right;-webkit-appearance:none;appearance:none}#addFields input:focus,#addFields select:focus{outline:0}
+#addFields input::placeholder{color:#8f95bd;font-weight:450}#addFields input[type=date]{display:flex;justify-content:flex-end}#addFields input::-webkit-date-and-time-value{text-align:right}#addFields input::-webkit-datetime-edit{flex:none}
+#addFields .fld:focus-within{border-bottom:2px solid var(--acc)}#addFields .fld:focus-within>span{color:var(--acc)}#addFields .kbd{position:static;flex:none}
+#addFields .two{margin-left:auto;display:flex;gap:22px}#addFields .two button{border:0;background:none;border-radius:0;height:52px;padding:0 2px;font-size:18px;color:var(--mut)}#addFields .two .on{color:#fff;font-weight:600;box-shadow:inset 0 -2px #f0c97e}
+/* knoppen, vensters, menu */
+.btn{border-radius:14px;min-height:50px}.btn.s{background:#1b2260;color:#f4f5f9}.fld input,.fld select,.maprow select{border-color:#353e80;background:#0a0f38;border-radius:12px}.kbd{border-radius:99px}
+.card{border-radius:18px;background:#0d1240}.foto{border-radius:0 12px 12px 0}.res{border-radius:12px}.dh{font-weight:600}
+.modal{background:rgba(3,5,22,.72)}.sheet{background:linear-gradient(#141b52,#0b1036);border-radius:26px 26px 0 0;box-shadow:inset 0 1px 0 rgba(240,201,126,.55);padding-left:20px;padding-right:20px}.sheet h3{font-weight:600;letter-spacing:-.015em}.grab{background:#4a5396}
+.ac{background:#171e58;border-color:#3b4590;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.55)}
+.toast{background:#171e58;border:1px solid var(--gold);border-radius:14px}
+nav{background:#080c2b;border-top:1px solid #1a2050;padding:8px 6px calc(10px + env(safe-area-inset-bottom))}nav button{font-size:11px;justify-content:flex-end}nav button.on{font-weight:600}nav .plus span.pl{width:44px;height:44px;margin-top:-20px;box-shadow:0 8px 18px rgba(0,0,0,.5)}
+.lock{background:linear-gradient(#060922,#07146a 45%,#2a1c7c 78%,#7c2882)}.lock h2{font-size:21px;font-weight:500}.lock svg{color:#f0c97e}.dots i{border-color:#f0c97e}.dots i.on{background:#f0c97e;border-color:#f0c97e}
+.pad button{background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);font-weight:500}.pad button.x{background:none;box-shadow:none}.pad button.ok{background:linear-gradient(100deg,#e2b25c,#fbe2a8 52%,#dba94f);color:#1d1503}
+.warn{margin:20px 16px 0!important}
+.priv svg .pv{filter:blur(6px)}
 </style>
 </head>
-<body>
+<body class="t-ov">
 <div id="bar" class="bar" hidden></div>
 
 <!-- Vergrendelscherm -->
 <div id="lock" class="lock" hidden>
   <div class="lock-in">
-    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
     <h2 id="lockTitle">Voer je pincode in</h2>
     <div id="dots" class="dots"></div>
     <div id="lockErr" class="err"></div>
@@ -187,7 +244,7 @@ body{font-variant-numeric:tabular-nums}
 <!-- Verbinden met Google -->
 <div id="connect" class="lock" hidden>
   <div class="lock-in" style="max-width:340px;padding:0 20px">
-    <svg width="52" height="52" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f2a4a" stroke="rgba(255,255,255,.25)"/><path d="M12 44 L24 34 L32 39 L50 20" fill="none" stroke="#5ee0a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 20 H50 V29" fill="none" stroke="#5ee0a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg width="52" height="52" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#10163f" stroke="rgba(240,201,126,.6)"/><path d="M12 44 L24 34 L32 39 L50 20" fill="none" stroke="#f0c97e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 20 H50 V29" fill="none" stroke="#f0c97e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2>Portefeuille</h2>
     <p style="opacity:.85;font-size:14px;line-height:1.5;margin:0 0 14px">Plak de link van je Google Sheet en meld je aan met je Google-account. Je gegevens blijven in je sheet; de app bewaart enkel instellingen op deze telefoon.</p>
     <div style="display:flex;gap:8px;margin-bottom:10px">
@@ -247,91 +304,92 @@ body{font-variant-numeric:tabular-nums}
   <main>
     <!-- Overzicht -->
     <section id="tab-ov">
-      <div class="card hero">
-        <div class="lbl">Totale waarde</div>
-        <div class="big" id="ovValue">–</div>
-        <div class="hgrid" id="heroGrid">
-          <div class="hi"><span>Geïnvesteerd<button class="info" data-def="inv" aria-label="Uitleg geïnvesteerd"></button></span><b id="ovInv">–</b></div>
-          <div class="hi"><span>Vandaag<button class="info" data-def="day" aria-label="Uitleg vandaag"></button></span><b id="ovDay">–</b></div>
-          <div class="hi"><span>Niet-gerealiseerd<button class="info" data-def="unreal" aria-label="Uitleg niet-gerealiseerd"></button></span><b id="ovUnreal">–</b></div>
-          <div class="hi"><span>Dividenden (netto)<button class="info" data-def="div" aria-label="Uitleg dividenden"></button></span><b id="ovDiv">–</b></div>
-          <div class="hi"><span>Gerealiseerde W/V<button class="info" data-def="real" aria-label="Uitleg gerealiseerde winst"></button></span><b id="ovReal">–</b></div>
-          <div class="hi"><span>Rendement per jaar<button class="info" data-def="xirr" aria-label="Uitleg rendement per jaar"></button></span><b id="ovXirr">–</b></div>
-          <div class="hi full"><span>Totaal resultaat<button class="info" data-def="total" aria-label="Uitleg totaal resultaat"></button></span><b id="ovTotal">–</b></div>
+      <div class="sky" id="sky">
+        <div class="stapel" id="stapel"></div>
+        <div class="kaart" id="ovCard">
+          <div class="kt" id="ovName"></div>
+          <div class="lbl">Totale waarde</div>
+          <div class="groot" id="ovValue">–</div>
+          <div class="kr"><span>Totaal resultaat<button class="info" data-def="total" aria-label="Uitleg totaal resultaat"></button></span><b id="ovTotal">–</b></div>
         </div>
+        <div class="evh"><b>Evolutie</b><span id="chChange" style="font-size:13px"></span></div>
+        <div class="cv"><canvas id="chart"></canvas><span class="ax" id="axHi"></span><span class="ax" id="axLo"></span><div id="chEmpty" class="empty" hidden style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff"></div></div>
       </div>
-      <div class="card">
-        <div class="ch-h"><b>Evolutie</b><span id="chChange" style="font-size:13px"></span></div>
-        <div class="cv"><canvas id="chart"></canvas><div id="chEmpty" class="empty" hidden style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"></div></div>
-        <div class="chips" id="rangeChips" style="margin-top:10px;justify-content:space-between"></div>
-        <div style="display:flex;gap:14px;font-size:12px;margin-top:8px" class="mut"><span><span class="dot" style="background:var(--acc)"></span>Waarde</span><span><span class="dot" style="background:var(--mut)"></span>Geïnvesteerd</span></div>
+      <div class="chips" id="rangeChips" style="justify-content:space-between"></div>
+      <div class="leg"><span><i></i>Waarde</span><span><i></i>Geïnvesteerd</span></div>
+      <div class="hgrid" id="heroGrid">
+        <div class="hi"><span>Geïnvesteerd<button class="info" data-def="inv" aria-label="Uitleg geïnvesteerd"></button></span><b id="ovInv">–</b></div>
+        <div class="hi"><span>Vandaag<button class="info" data-def="day" aria-label="Uitleg vandaag"></button></span><b id="ovDay">–</b></div>
+        <div class="hi"><span>Niet-gerealiseerd<button class="info" data-def="unreal" aria-label="Uitleg niet-gerealiseerd"></button></span><b id="ovUnreal">–</b></div>
+        <div class="hi"><span>Dividenden (netto)<button class="info" data-def="div" aria-label="Uitleg dividenden"></button></span><b id="ovDiv">–</b></div>
+        <div class="hi"><span>Gerealiseerde W/V<button class="info" data-def="real" aria-label="Uitleg gerealiseerde winst"></button></span><b id="ovReal">–</b></div>
+        <div class="hi"><span>Rendement per jaar<button class="info" data-def="xirr" aria-label="Uitleg rendement per jaar"></button></span><b id="ovXirr">–</b></div>
       </div>
       <div class="sect-h"><h2 id="posTitle">Posities</h2>
-        <select class="sm" id="posSort"><option value="value">Waarde</option><option value="plPct">W/V %</option><option value="pl">W/V €</option><option value="chg">Vandaag</option><option value="name">Naam</option></select></div>
-      <div class="card"><div class="list" id="posList"></div></div>
-      <div class="kpis" id="kpis"></div>
-      <div class="card warn" id="warn" hidden style="margin-top:12px"></div>
+        <select class="sm" id="posSort" aria-label="Sorteren op"><option value="value">Waarde</option><option value="plPct">W/V %</option><option value="pl">W/V €</option><option value="chg">Vandaag</option><option value="name">Naam</option></select></div>
+      <div class="list ink" id="posList"></div>
+      <div class="card warn" id="warn" hidden></div>
     </section>
 
     <!-- Verdeling -->
     <section id="tab-al" hidden>
-      <div class="sect-h"><h2>Verdeling</h2></div>
-      <div class="chips" id="alChips" style="margin-bottom:12px"></div>
-      <div class="card"><div class="cv" style="height:230px"><canvas id="alChart"></canvas></div></div>
-      <div class="card"><div class="list" id="alList"></div></div>
+      <div class="sect-h ttl"><h2>Verdeling</h2></div>
+      <div class="chips" id="alChips"></div>
+      <div class="tek" id="alChart"></div>
+      <div class="ink"><div class="hint" id="alHint" style="margin:0 0 4px">Elke kaart in de stapel is 1%.</div><div id="alList"></div></div>
     </section>
 
     <!-- Verkocht -->
     <section id="tab-cl" hidden>
-      <div class="sect-h"><h2>Verkochte transacties</h2>
-        <div style="display:flex;gap:6px"><select class="sm" id="clYear"></select><select class="sm" id="clMonth"></select></div></div>
-      <div class="kpis" id="clKpis" style="margin-bottom:12px"></div>
+      <div class="sect-h ttl"><h2>Verkocht</h2>
+        <div style="display:flex;gap:4px"><select class="sm" id="clYear" aria-label="Jaar"></select><select class="sm" id="clMonth" aria-label="Maand"></select></div></div>
+      <div class="kop"><span>Gerealiseerde W/V</span><div id="clTot"></div></div>
       <div id="clSplit">
-        <div class="sect-h"><h2 style="font-size:15px">Aandelen of ETF's?</h2></div>
-        <div class="card"><div class="cv" style="height:190px"><canvas id="clChart"></canvas></div><div class="list" id="clKind" style="margin-top:8px"></div>
-          <div class="hint" style="margin:10px 0 0">Hoe groter het stuk, hoe groter de winst of het verlies. Een groen bedrag is winst, een rood bedrag is verlies.</div></div>
-        <div id="clBrkWrap"><div class="sect-h"><h2 style="font-size:15px">Per broker</h2></div><div class="card"><div class="list" id="clBrk"></div></div></div>
-        <div class="sect-h"><h2 style="font-size:15px">Alle verkopen</h2></div>
+        <div class="tek" id="clChart"></div>
+        <div class="ink"><div id="clKind"></div><div class="hint" id="clHint" style="margin:10px 0 6px"></div></div>
       </div>
-      <div class="card"><div class="list" id="clList"></div></div>
+      <div class="ink" id="clKpis"></div>
+      <div id="clBrkWrap"><div class="sect-h"><h2>Per broker</h2></div><div class="duo" id="clBrk"></div></div>
+      <div class="sect-h"><h2>Alle verkopen</h2></div>
+      <div class="list ink" id="clList"></div>
     </section>
 
     <!-- Dividenden -->
     <section id="tab-dv" hidden>
-      <div class="sect-h"><h2>Dividenden</h2>
-        <div style="display:flex;gap:6px"><select class="sm" id="dvYear"></select><select class="sm" id="dvMonth"></select></div></div>
-      <div class="kpis" id="dvKpis" style="margin-bottom:12px"></div>
-      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Export voor je belastingaangifte</b><select class="sm" id="dvExpYear" aria-label="Jaar van de export"></select></div>
-        <button class="btn p" id="dvExp">PDF opslaan</button>
-        <div class="hint" id="dvExpInfo" style="margin:10px 0 0"></div></div>
-      <div class="sect-h"><h2 style="font-size:15px">Aandelen of ETF's?</h2></div>
-      <div class="card"><div class="cv" style="height:190px"><canvas id="dvKindChart"></canvas></div><div class="list" id="dvKind" style="margin-top:8px"></div>
-        <div class="hint" id="dvKindInfo" style="margin:10px 0 0" hidden></div></div>
-      <div class="sect-h"><h2 style="font-size:15px">Waar komen ze vandaan?</h2></div>
-      <div class="card"><div class="cv" style="height:210px"><canvas id="dvChart"></canvas></div><div class="list" id="dvSrc" style="margin-top:8px"></div></div>
-      <div class="sect-h"><h2 style="font-size:15px">Ontvangen uitkeringen</h2></div>
-      <div class="card"><div class="list" id="dvList"></div></div>
+      <div class="sect-h ttl"><h2>Dividenden</h2>
+        <div style="display:flex;gap:4px"><select class="sm" id="dvYear" aria-label="Jaar"></select><select class="sm" id="dvMonth" aria-label="Maand"></select></div></div>
+      <div class="kop"><span>Netto ontvangen</span><div id="dvTot"></div></div>
+      <div class="tek" id="dvChart"></div>
+      <div class="ink" id="dvSrc"></div>
+      <div class="ink" id="dvKpis" style="margin-top:14px"></div>
+      <div class="papier"><div class="pt"><span>Export voor je belastingaangifte</span><select class="sm" id="dvExpYear" aria-label="Jaar van de export"></select></div>
+        <div class="hint" id="dvExpInfo"></div>
+        <button class="btn" id="dvExp">PDF opslaan</button></div>
+      <div class="sect-h"><h2>Aandelen of ETF's?</h2></div>
+      <div class="ink"><div id="dvKind"></div><div class="hint" id="dvKindInfo" style="margin:10px 0 0" hidden></div></div>
+      <div class="sect-h"><h2>Ontvangen uitkeringen</h2></div>
+      <div class="list ink" id="dvList"></div>
     </section>
 
-    <!-- Meerwaardetaks -->
+<!-- Meerwaardetaks -->
     <section id="tab-tx" hidden>
-      <div class="sect-h"><h2>Meerwaardetaks</h2></div>
-      <div class="chips" id="txYear" role="group" aria-label="Jaar" style="margin-bottom:12px"></div>
-      <div class="card hero" style="margin:0 0 12px;border-radius:14px;padding:16px 18px" id="txHero"></div>
-      <details class="card"><summary><span id="txExH">Vrijstelling</span><b id="txExV"></b></summary>
+      <div class="sect-h ttl"><h2>Meerwaardetaks</h2></div>
+      <div class="chips" id="txYear" role="group" aria-label="Jaar"></div>
+      <div class="boog" id="txHero"></div>
+      <details><summary><span id="txExH">Vrijstelling</span><b id="txExV"></b></summary>
         <div id="txEx"></div>
         <details class="sub"><summary><span>Basisvrijstelling per jaar</span></summary><div id="txSet"></div></details>
       </details>
-      <details class="card"><summary><span><span id="txRealH">Gerealiseerd</span><small id="txRealN"></small></span><b id="txRealV"></b></summary>
+      <details><summary><span><span id="txRealH">Gerealiseerd</span><small id="txRealN"></small></span><b id="txRealV"></b></summary>
         <details class="sub"><summary><span>Berekening van de taks</span></summary><div id="txCalc"></div></details>
         <details class="sub"><summary><span>Verkopen in detail</span><small id="txListN"></small></summary><div class="list" id="txList"></div></details>
       </details>
-      <details class="card" id="txOpen"><summary><span><span id="txOpenH">Ongerealiseerd</span><small id="txOpenS"></small></span><b id="txOpenV"></b></summary>
+      <details id="txOpen"><summary><span><span id="txOpenH">Ongerealiseerd</span><small id="txOpenS"></small></span><b id="txOpenV"></b></summary>
         <div id="txOpenCalc"></div>
         <details class="sub"><summary><span>Posities in detail</span><small id="txOpenN"></small></summary><div class="list" id="txOpenList"></div></details>
         <details class="sub"><summary><span>In bezit op 31/12/2025</span><small id="txHeldN"></small></summary><div class="hint" style="margin:4px 0 0">Zo volgt het uit de volgorde van je lijnen in Transactions. Had je hetzelfde aandeel bij beide brokers, dan staat elke rekening apart, met een eigen gemiddelde.</div><div class="list" id="txHeld"></div></details>
       </details>
-      <details class="card" id="txTips"><summary><span>Meerwaardebelasting beperken</span></summary>
+      <details id="txTips"><summary><span>Meerwaardebelasting beperken</span></summary>
         <div id="txTipNow"></div>
         <details class="sub"><summary><span>Vrijstelling de komende jaren</span></summary><div id="txTipNext"></div></details>
         <details class="sub"><summary><span>Regels die de belasting verlagen</span></summary><ul class="tips">
@@ -349,19 +407,19 @@ body{font-variant-numeric:tabular-nums}
         </ul></details>
         <div class="hint" style="margin:12px 0 0">Dit zijn de algemene regels en jouw eigen cijfers, geen advies om iets te kopen of te verkopen. Regels en bedragen kunnen wijzigen. Bij grote bedragen vraag je best een belastingadviseur.</div>
       </details>
-      <details class="card"><summary><span>Zo komt de app aan deze bedragen<small id="txCheckN"></small></span></summary>
+      <details><summary><span>Zo komt de app aan deze bedragen<small id="txCheckN"></small></span></summary>
         <div id="txCheck"></div>
         <div class="hint" style="margin:12px 0 0">10% op de meerwaarden van alle rekeningen samen, van 1 januari tot 31 december, zonder makelaarsloon of beurstaks. De verkopen komen uit Old portfolio; aantal, datum en prijs per stuk uit Transactions. Minderwaarden tellen enkel mee in hetzelfde jaar. De oudste stuks worden eerst verkocht (FIFO), per broker apart. Gekocht vóór 2026: de koers op 31/12/2025 is het startpunt. Tot eind 2030 mag je hogere gemiddelde aankoopprijs (per broker apart) de winst tot nul verlagen, maar geen minderwaarde opleveren. Je belegt met opt-out: je broker houdt niets in en je geeft alles zelf aan. Dit is een schatting, geen belastingadvies.</div>
       </details>
     </section>
     <!-- Toevoegen -->
     <section id="tab-add" hidden>
-      <div class="sect-h"><h2>Transactie toevoegen</h2></div>
-      <div class="chips" id="addTypes" style="margin-bottom:12px"></div>
-      <div class="card">
+      <div class="sect-h ttl"><h2>Transactie toevoegen</h2></div>
+      <div class="chips" id="addTypes"></div>
+      <div class="kaart bon" id="addSum"></div>
+      <div class="ink">
         <div id="addFields"></div>
-        <div class="sum" id="addSum" hidden></div>
-        <div class="err" id="addErr"></div>
+        <div class="err" id="addErr" style="margin-top:10px"></div>
         <div class="foto" id="addOk" role="status" style="padding-bottom:10px" hidden></div>
         <button class="btn p" id="addSave">Toevoegen aan sheet</button>
       </div>
@@ -437,13 +495,13 @@ function pvRegex() {
   return pvRe = new RegExp((n.length ? '(?<![\\p{L}\\d])(?:' + n.join('|') + ')(?![\\p{L}\\d])|' : '') + PV_NUM, 'gu');
 }
 function pvWrap(root) {
-  if (root.nodeType === 1 && root.closest('.tips,.lock,#setup,script,style,select')) return;
+  if (root.nodeType === 1 && root.closest('.tips,.lock,#setup,script,style,select,svg')) return;
   var w = document.createTreeWalker(root, 4), l = [], n;
   if (root.nodeType === 3) l.push(root); else while ((n = w.nextNode())) l.push(n);
   var re = pvRegex();
   l.forEach(function (n) {
     var p = n.parentElement, s = n.nodeValue; re.lastIndex = 0;
-    if (!p || p.closest('x-pv,.tips,.lock,#setup,script,style,select') || !re.test(s)) return;
+    if (!p || p.closest('x-pv,.tips,.lock,#setup,script,style,select,svg') || !re.test(s)) return;
     var f = document.createDocumentFragment(), i = 0;
     s.replace(re, function (m) {
       var at = arguments[arguments.length - 2], x = document.createElement('x-pv');
@@ -584,14 +642,143 @@ function rebuild(quiet) {
   }).catch(function (e) { toast(msg(e)); }).then(function () { busy(false); });
 }
 
+/* ---------------- Tekeningen ----------------
+   Metaalkleuren: rand donker, glans, midden, donkere zijkant, glans zijkant, vlak licht, vlak donker, tekst */
+var MT = {
+  goud: ['#9a661f', '#ffe9b8', '#d9a24c', '#7d4d14', '#c89245', '#fbe2a8', '#c98f3a', '#2a1405'], roos: ['#6d2341', '#e58fae', '#a8456c', '#541a32', '#8d3a5b', '#cf6b90', '#86294f', '#ffffff'],
+  paars: ['#4d1556', '#cf83d6', '#7c2882', '#3c0f43', '#742a7b', '#a84ab0', '#621c69', '#ffffff'], blauw: ['#051478', '#7da2ff', '#0f45dd', '#040f5c', '#1240c0', '#2b66ff', '#0626a0', '#ffffff'],
+  smaragd: ['#0b4a3a', '#9af0cd', '#1f8f6c', '#073527', '#177a5b', '#2f9f7a', '#0f5f47', '#ffffff'], koper: ['#6a3214', '#ffc9a0', '#b5652f', '#4f220b', '#a65a2c', '#cf7c45', '#8a4520', '#ffffff'],
+  grijs: ['#333d5a', '#c4cdea', '#566181', '#262e47', '#4e5979', '#74809f', '#3f4966', '#ffffff'], robijn: ['#4a0d14', '#ffc4bd', '#c2403f', '#43090f', '#a83a3c', '#e4615c', '#8a2027', '#ffffff']
+};
+var MKEYS = ['goud', 'roos', 'paars', 'blauw', 'smaragd', 'koper'], GOLD = '#f0c97e';
+/* Vaste kleur per broker: Bolero paars, Saxo blauw */
+function brokerMT(b) {
+  if (/bolero/i.test(b)) return 'paars';
+  if (/saxo/i.test(b)) return 'blauw';
+  var o = S.data.brokers.filter(function (x) { return !/bolero|saxo/i.test(x); }), i = o.indexOf(b);
+  return i < 0 ? 'grijs' : ['roos', 'smaragd'][i] || 'grijs';
+}
+function scopeMT(s) { return s === 'ALL' ? 'tot' : brokerMT(s); }
+function n1(v) { return v.toFixed(1); }
+function sumBy(l, f) { return l.reduce(function (a, x) { return a + f(x); }, 0); }
+function kort(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; }
+function mixHex(a, b, t) { return '#' + [1, 3, 5].map(function (i) { return Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0'); }).join(''); }
+function lg(id, x1, y1, x2, y2, st) { return '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '">' + st.map(function (q) { return '<stop offset="' + q[0] + '" stop-color="' + q[1] + '"/>'; }).join('') + '</linearGradient>'; }
+function rg2(id, st) { return '<radialGradient id="' + id + '">' + st.map(function (q) { return '<stop offset="' + q[0] + '" stop-color="' + q[1] + '" stop-opacity="' + q[2] + '"/>'; }).join('') + '</radialGradient>'; }
+
+/* Groot bedrag met kleine centen. --n schat de breedte, zodat ook een groot bedrag op het scherm past. */
+function eurBig(v, sign, cur) {
+  var s = (sign ? eurS(v) : (v < -0.004 ? '−' : '') + eur(Math.abs(v || 0))).replace('€\u00a0', '€ '), p = s.split(','), w = 0, k = p[0].split('€ ');
+  p[0].split('').forEach(function (c) { w += c === '.' ? .2 : c === ' ' ? .12 : c === '€' ? .6 : .54; }); w += .72;
+  if (cur && cur !== 'EUR') return '<x-pv class="groot" style="--n:' + (w + .6).toFixed(2) + '">' + k.join('') + '<i>,' + p[1] + ' ' + esc(cur) + '</i></x-pv>';
+  return '<x-pv class="groot" style="--n:' + w.toFixed(2) + '">' + k[0] + '<span class="e">€</span>' + k[1] + '<i>,' + p[1] + '</i></x-pv>';
+}
+/* Gravure van koerskaarsen op de kaarten */
+var KRS = [[179, 201.9, 188, 4.9, 0], [174.2, 195.4, 183.2, 3.2, 1], [172.4, 191.1, 181.4, 3, 1], [167, 193.7, 176, 8.7, 1], [167.1, 186.8, 176.1, 3, 0], [164.5, 184, 173.5, 3, 1], [165.6, 185.9, 174.6, 3, 0], [165.3, 184, 174.3, 3, 0], [158.2, 177.1, 167.2, 3, 1], [150.3, 172.9, 159.3, 4.6, 0], [156.1, 179, 165.1, 4.9, 0], [145.9, 187.7, 154.9, 23.8, 1], [110.3, 149.8, 119.3, 21.5, 1], [86.9, 119.5, 95.9, 14.6, 1], [82.2, 105.4, 91.2, 5.2, 1], [66.5, 92.4, 75.5, 7.9, 1]];
+function kaarsen(c) {
+  return KRS.map(function (k, i) {
+    var x = 122 + i * 15, o = .12 + i * .02;
+    return '<path d="M' + x + ' ' + k[0] + 'V' + k[1] + '" stroke="' + c + '" stroke-opacity="' + o.toFixed(2) + '"/><rect x="' + (x - 4) + '" y="' + k[2] + '" width="8" height="' + k[3] + '" fill="' + (k[4] ? c : 'none') + '" stroke="' + c + '" fill-opacity="' + o.toFixed(2) + '" stroke-opacity="' + (o + .08).toFixed(2) + '"/>';
+  }).join('');
+}
+var GRAVURE = '<svg class="gu" viewBox="0 0 362 230" preserveAspectRatio="none" aria-hidden="true">' + kaarsen('currentColor') + '</svg>';
+$('ovCard').insertAdjacentHTML('afterbegin', GRAVURE);
+$('sky').insertAdjacentHTML('afterbegin', (function () {
+  var h = '', r = 7, nx = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
+  for (var i = 0; i < 44; i++) h += '<circle cx="' + n1(nx() * 390) + '" cy="' + n1(nx() * 430) + '" r="' + (.4 + nx() * .7).toFixed(2) + '" fill="#fff" opacity="' + (.3 + nx() * .45).toFixed(2) + '"/>';
+  return '<svg class="st" viewBox="0 0 390 430" aria-hidden="true">' + h + '</svg>';
+})());
+
+/* Grootste eerst; vanaf het zevende stuk samen in Andere */
+function topItems(l) {
+  if (l.length <= 7) return l;
+  return l.slice(0, 6).concat([['Andere', sumBy(l.slice(6), function (x) { return x[1]; }), 1]]);
+}
+function itemMT(top, i) { return i < top.length && !top[i][2] ? MKEYS[i] || 'grijs' : 'grijs'; }
+function metaalRij(m, n, sub, v, p, c) {
+  return '<div class="vk"><i style="background:linear-gradient(105deg,' + MT[m][6] + ',' + MT[m][5] + ' 45%,' + MT[m][6] + ')"></i><div><b>' + n + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><div><b class="' + (c || '') + '">' + v + '</b>' + (p ? '<small>' + p + '</small>' : '') + '</div></div>';
+}
+function rgHtml(l) { return l.map(function (x) { return '<div class="rg"><span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join(''); }
+
+/* Verdeling: een spel van 100 metalen kaarten, elke kaart is 1%. L = [naam, bedrag, metaal, percentage als tekst] */
+function kaartenspel(L) {
+  var tot = sumBy(L, function (l) { return l[1]; }), id = 'ks', gat = L.length === 2 ? 58 : 19, ST = 2.75;
+  var c = L.map(function (l) { return Math.max(1, Math.floor(l[1] / tot * 100)); }), rest = 100 - sumBy(c, function (x) { return x; });
+  L.map(function (l, i) { return [l[1] / tot * 100 % 1, i]; }).sort(function (a, b) { return b[0] - a[0]; }).forEach(function (r) { if (rest > 0) { c[r[1]]++; rest--; } });
+  if (rest) c[0] += rest;
+  var K = 'M89.8 3.8Q98 0 106.4 3.2L224.6 48.8Q233 52 224.8 55.8L163.2 84.2Q155 88 146.6 84.8L28.4 39.2Q20 36 28.2 32.2Z';
+  var hgt = 100 * ST + (L.length - 1) * gat, H = hgt + 118, y = 16 + hgt, q = '', df = '', lab = [];
+  for (var i = L.length - 1; i >= 0; i--) {
+    var l = L[i], m = MT[l[2]], g = id + i, yb = y, vol = i === 0 || gat > 25;
+    df += lg(g, 20, 0, 233, 0, [[0, m[0]], [.2, m[2]], [.36, m[1]], [.5, m[2]], [.625, m[0]], [.64, m[3]], [.84, m[4]], [1, m[3]]]) + lg(g + 'v', 20, 20, 233, 60, [[0, m[6]], [.45, m[5]], [1, m[6]]]);
+    for (var j = 0; j < c[i]; j++) { y -= ST; q += '<path d="' + K + '" transform="translate(' + n1(Math.sin(j * 1.9 + i) * .3) + ' ' + y.toFixed(2) + ')" fill="url(#' + g + ')" stroke="' + m[3] + '" stroke-width=".7"/>'; }
+    q += '<path d="' + K + '" transform="translate(0 ' + y.toFixed(2) + ')" fill="url(#' + g + 'v)" stroke="' + m[1] + '"/><g transform="matrix(.675 .26 -.65 .3 98 ' + y.toFixed(2) + ')"><rect x="7" y="7" width="186" height="106" rx="9" fill="none" stroke="' + m[7] + '" stroke-opacity=".3"/>' +
+      (vol ? '<g transform="translate(-4 -26) scale(.54 .56)" stroke-width="1.6">' + kaarsen(m[7]) + '</g><rect x="18" y="20" width="27" height="20" rx="4" fill="' + (l[2] === 'goud' ? '#8a5518' : GOLD) + '"/><path d="M18 30h27M27 20v20M36 20v20" stroke="#5a340c" stroke-opacity=".55"/><text class="pv" x="17" y="101" font-size="17" font-weight="600" fill="' + m[7] + '">' + esc(kort(l[0], 19)) + '</text>' : '') + '</g>';
+    if (i > 0) q += '<path d="' + K + '" transform="translate(0 ' + y.toFixed(2) + ')" fill="#060922" fill-opacity="' + (gat > 25 ? .16 : .42) + '"/>';
+    lab.unshift([y, yb, (yb + y) / 2 + 52 + ST, l]); y -= gat;
+  }
+  var vorige = -99, t = '';
+  lab.forEach(function (b) {
+    t += '<path d="M236 ' + n1(b[0] + 54) + 'V' + n1(b[1] + 52) + '" fill="none" stroke="' + GOLD + '" stroke-width="1.3"/>';
+    if (b[2] - vorige < 46) return; // te weinig plaats: het stuk staat wel in de lijst eronder
+    vorige = b[2];
+    t += '<path d="M236 ' + n1(b[2]) + 'H249" stroke="' + GOLD + '" stroke-width="1.3"/><text class="pv" x="256" y="' + n1(b[2] - 9) + '" font-size="13.5" fill="#dcdff5">' + esc(kort(b[3][0], 17)) + '</text><text x="255" y="' + n1(b[2] + 16) + '" font-size="26" font-weight="500" letter-spacing="-1.1" fill="#fff">' + b[3][3] + '</text>';
+  });
+  return '<svg viewBox="0 0 390 ' + H + '" role="img" aria-label="Verdeling, elke kaart is 1%"><defs>' + df + rg2('kss', [[0, '#000', .75], [1, '#000', 0]]) + rg2('ksh', [[0, '#7c2882', .55], [1, '#7c2882', 0]]) + '</defs><ellipse cx="135" cy="' + n1(H * .52) + '" rx="230" ry="' + n1(H * .5) + '" fill="url(#ksh)"/><ellipse cx="136" cy="' + n1(78 + hgt) + '" rx="150" ry="42" fill="url(#kss)"/>' + q + t + '</svg>';
+}
+
+/* Cirkeldiagram: ring van gelaagd metaal. D = {v: deel, m: metaal, h: lagen, g: groeven (0-1)} */
+function ring(id, D, a0, mid) {
+  var cx = 195, cy = 128, k = .68, R = 150, r = 80, LH = 2.75, H = 300, tot = sumBy(D, function (d) { return d.v; }), a = a0, q = '', df = '', txt = '', een = D.length === 1;
+  var rad = function (g) { return g * Math.PI / 180; }, mx = Math.max.apply(null, D.map(function (d) { return d.h; }));
+  var X = D.map(function (d) {
+    var b = a, e = a + d.v / tot * (een ? 359.4 : 360), m = (b + e) / 2, x = een ? 0 : 6 * Math.cos(rad(m)), y = een ? 0 : 6 * k * Math.sin(rad(m)); a = e;
+    return { b: b, e: e, d: d, m: MT[d.m], p: function (u, g) { return (cx + x + u * Math.cos(rad(g))).toFixed(2) + ' ' + (cy + y + u * k * Math.sin(rad(g))).toFixed(2); } };
+  });
+  var seg = function (s, b, e) { var g = e - b > 180 ? 1 : 0; return 'M' + s.p(R, b) + 'A' + R + ' ' + R * k + ' 0 ' + g + ' 1 ' + s.p(R, e) + 'L' + s.p(r, e) + 'A' + r + ' ' + r * k + ' 0 ' + g + ' 0 ' + s.p(r, b) + 'Z'; };
+  X.forEach(function (s, i) { var m = s.m; df += lg(id + i, 40, 0, 350, 0, [[0, m[3]], [.1, m[2]], [.22, m[1]], [.34, m[2]], [.5, m[0]], [.63, m[4]], [.76, m[1]], [.86, m[2]], [1, m[3]]]); });
+  for (var l = 0; l < mx; l++) X.forEach(function (s, i) {
+    var d = s.d, m = s.m, span = s.e - s.b;
+    if (l < d.h) q += '<path d="' + seg(s, s.b, s.e) + '" transform="translate(0 ' + n1((mx - l) * LH) + ')" fill="url(#' + id + i + ')" stroke="' + m[3] + '" stroke-width=".7"/>';
+    if (l !== d.h - 1) return;
+    var dy = (mx - l - 1) * LH, w = '', n = Math.ceil(span / 2.5);
+    for (var j = 0; j < n; j++) {
+      var b = s.b + span * j / n, e = Math.min(s.e, s.b + span * (j + 1) / n + .5), L = Math.pow(Math.abs(Math.cos(rad((b + e) / 2 * 1.5 + 20))), 2.4);
+      w += '<path d="' + seg(s, b, e) + '" fill="' + (L < .5 ? mixHex(m[6], m[5], L * 2) : mixHex(m[5], m[1], (L - .5) * 1.15)) + '"/>';
+    }
+    var boog = function (u, c, o, sw) { w += '<path d="M' + s.p(u, s.b) + 'A' + u + ' ' + (u * k).toFixed(2) + ' 0 ' + (span > 180 ? 1 : 0) + ' 1 ' + s.p(u, s.e) + '" fill="none" stroke="' + c + '" stroke-opacity="' + o + '" stroke-width="' + sw + '"/>'; };
+    for (j = 0; j < 9; j++) boog(94 + j * 5.2, m[3], .26, .7);
+    boog(R - 3.5, m[1], .75, 1); boog(r + 4, m[3], .5, 1);
+    var gr = d.g || [];
+    gr.forEach(function (g) { var z = s.b + span * g; w += '<path d="M' + s.p(r, z) + 'L' + s.p(R, z) + '" stroke="' + m[3] + '" stroke-width="2.4"/><path d="M' + s.p(r, z + .9) + 'L' + s.p(R, z + .9) + '" stroke="' + m[1] + '" stroke-width=".9"/>'; });
+    q += '<g transform="translate(0 ' + n1(dy) + ')">' + w + '<path d="' + seg(s, s.b, s.e) + '" fill="none" stroke="' + m[1] + '" stroke-width="1.2"/></g>';
+    var f = d.v / tot; if (f < .06) return; // smal stuk: percentage staat in de lijst
+    var at = .5, best = 0; [0].concat(gr).forEach(function (g, z, o) { var t = z + 1 < o.length ? o[z + 1] : 1; if (gr.length && t - g > best) { best = t - g; at = (t + g) / 2; } });
+    var P = s.p(115, s.b + span * at).split(' ');
+    txt += '<text x="' + P[0] + '" y="' + n1(+P[1] + dy + 6) + '" font-size="' + (f < .14 ? 16 : 19) + '" font-weight="650" letter-spacing="-.5" fill="' + m[7] + '" stroke="' + (d.m === 'goud' ? m[1] : m[3]) + '" stroke-width="3" stroke-opacity=".55" paint-order="stroke" stroke-linejoin="round">' + Math.round(f * 100) + '%</text>';
+  });
+  var tk = ''; for (var i = 0; i < 100; i++) { var g = rad(i * 3.6), u = i % 5 ? 176 : 172, y = cy + mx * LH + 2; tk += '<path d="M' + n1(cx + u * Math.cos(g)) + ' ' + n1(y + u * k * Math.sin(g)) + 'L' + n1(cx + 181 * Math.cos(g)) + ' ' + n1(y + 181 * k * Math.sin(g)) + '" stroke="' + GOLD + '" stroke-opacity="' + (i % 5 ? .4 : .9) + '" stroke-width="' + (i % 5 ? 1 : 1.6) + '"/>'; }
+  return '<svg viewBox="0 0 390 ' + H + '" role="img" aria-label="Cirkeldiagram, de cijfers staan in de lijst eronder"><defs>' + df + rg2(id + 'g', [[0, '#f0c078', .5], [.45, '#8f3396', .5], [1, '#7c2882', 0]]) + rg2(id + 's', [[.7, '#02030f', .8], [1, '#02030f', 0]]) + '</defs><ellipse cx="' + cx + '" cy="' + (cy + mx * LH) + '" rx="215" ry="146" fill="url(#' + id + 'g)"/>' + tk + '<ellipse cx="' + cx + '" cy="' + (cy + mx * LH + 8) + '" rx="170" ry="115.6" fill="url(#' + id + 's)"/>' + q + '<g text-anchor="middle">' + txt + '<text x="' + cx + '" y="' + (cy + 16) + '" font-size="25" font-weight="600" fill="#fff">' + mid[0] + '</text><text x="' + cx + '" y="' + (cy + 34) + '" font-size="13" fill="#dcdff5">' + mid[1] + '</text></g></svg>';
+}
+/* Taks: boog die toont hoeveel van de vrijstelling gebruikt is (u van 0 tot 1) */
+function boogSvg(u, exempt) {
+  var a = Math.PI * (1 - Math.max(0, Math.min(1, u))), x = n1(195 + 164 * Math.cos(a)), y = n1(214 - 164 * Math.sin(a));
+  return '<svg viewBox="0 0 390 262" role="img" aria-label="Gebruikt deel van je vrijstelling"><path d="M31 214A164 164 0 0 1 359 214" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="4 5"/><path d="M31 214A164 164 0 0 1 ' + x + ' ' + y + '" fill="none" stroke="' + GOLD + '" stroke-width="5" stroke-linecap="round"/><circle cx="' + x + '" cy="' + y + '" r="7" fill="#fff0cb" stroke="#060922" stroke-width="2.5"/><g fill="#fff" font-size="13"><text x="20" y="242">€ 0</text><text x="370" y="242" text-anchor="end">€ ' + nf4.format(Math.round(exempt)) + ' vrijstelling</text></g></svg>';
+}
+
 /* ---------------- Render ---------------- */
 function scopeLabel(s) { return s === 'ALL' ? 'Totaal' : s; }
 function render() {
   var d = S.data;
   $('scopeSeg').innerHTML = ['ALL'].concat(d.brokers).map(function (s) {
-    return '<button data-s="' + esc(s) + '" class="' + (s === S.scope ? 'on' : '') + '">' + esc(scopeLabel(s)) + '</button>';
+    return '<button data-s="' + esc(s) + '" aria-pressed="' + (s === S.scope) + '" class="mt-' + scopeMT(s) + (s === S.scope ? ' on' : '') + '">' + esc(scopeLabel(s)) + '</button>';
   }).join('');
+  [].forEach.call($('scopeSeg').children, function (b, i, l) { b.style.zIndex = l.length - i; });
   $('scopeSeg').hidden = d.brokers.length < 2 || S.tab === 'add';
+  /* Kaarten achter de voorste: tik erop om die broker te kiezen */
+  var achter = d.brokers.length < 2 ? [] : ['ALL'].concat(d.brokers).filter(function (s) { return s !== S.scope; }).reverse();
+  $('stapel').innerHTML = achter.map(function (s, i) { var m = Math.min(4, achter.length - i) * 10; return '<button data-s="' + esc(s) + '" class="mt-' + scopeMT(s) + '" style="margin-left:' + m + 'px;margin-right:' + m + 'px;width:calc(100% - ' + 2 * m + 'px)"><span>' + esc(scopeLabel(s)) + '</span></button>'; }).join('');
+  $('ovCard').className = 'kaart k-' + scopeMT(S.scope); $('ovName').textContent = scopeLabel(S.scope);
   var sc = d.scopes[S.scope];
   renderOverview(sc); renderPositions(sc); renderAlloc(sc); renderClosed(sc); renderDividends(sc); renderTax(); renderAdd();
 }
@@ -608,14 +795,18 @@ function fillPeriod(ySel, mSel, keys) {
   mSel.value = mSel.hidden ? '' : mv || '';
 }
 function inPeriod(k, y, m) { return (!y || k.slice(0, 4) === y) && (!m || k.slice(5, 7) === m); }
-$('scopeSeg').addEventListener('click', function (e) {
+function kiesScope(e) {
   var b = e.target.closest('button'); if (!b) return;
   S.scope = b.getAttribute('data-s'); render();
-});
+}
+$('scopeSeg').addEventListener('click', kiesScope); $('stapel').addEventListener('click', kiesScope);
+/* Op Overzicht komt de brokerkeuze pas bovenaan te staan als de kaarten uit beeld zijn */
+function laag() { document.body.classList.toggle('laag', window.scrollY > $('ovCard').offsetTop + 160); }
+window.addEventListener('scroll', laag, { passive: true });
 
 function renderOverview(sc) {
   var t = sc.totals;
-  $('ovValue').textContent = eur(t.value);
+  $('ovValue').outerHTML = eurBig(t.value).replace('<x-pv ', '<x-pv id="ovValue" ');
   $('ovUnreal').textContent = eurS(t.unreal) + ' (' + pct(t.unrealPct) + ')';
   $('ovUnreal').className = t.unreal < 0 ? 'neg' : '';
   $('ovDay').textContent = t.dayPct == null ? '–' : eurS(t.dayChg) + ' (' + pct(t.dayPct) + ')';
@@ -627,10 +818,7 @@ function renderOverview(sc) {
   $('ovXirr').className = t.xirr < 0 ? 'neg' : '';
   $('ovTotal').textContent = eurS(t.total);
   $('ovTotal').className = t.total < 0 ? 'neg' : '';
-  var k = [];
   $('ovInv').textContent = eur(S.scope === 'ALL' && S.data.depSum != null ? S.data.depSum : (t.deposits ? t.deposits - t.withdrawals : t.cost));
-  $('kpis').hidden = !k.length;
-  $('kpis').innerHTML = k.map(function (x) { return '<div class="kpi"><span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join('');
   var w = S.data.warnings || [];
   $('warn').hidden = !w.length;
   $('warn').innerHTML = '<b>Let op</b><ul>' + w.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
@@ -648,7 +836,7 @@ var DEFS = {
   xirr: ['Rendement per jaar (XIRR)', 'Je gemiddelde rendement per jaar. Het houdt er rekening mee wanneer je geld in je beleggingen stak (aankopen) en wanneer je geld terugkreeg (verkopen en dividenden). Zo kun je het vergelijken met bv. een spaarrekening.'],
   total: ['Totaal resultaat', 'Alles wat je beleggingen samen opgebracht hebben: niet-gerealiseerd + gerealiseerd + netto dividenden. Kosten en TOB zijn al afgetrokken; de meerwaardetaks niet.']
 };
-$('heroGrid').addEventListener('click', function (e) {
+$('tab-ov').addEventListener('click', function (e) {
   var b = e.target.closest('.info'); if (!b) return;
   var d = DEFS[b.getAttribute('data-def')];
   $('sheetBody').innerHTML = '<div class="grab"></div><h3 style="font-size:18px">' + esc(d[0]) + '</h3><p style="margin:0 0 16px;line-height:1.55">' + esc(d[1]) + '</p><button class="btn s" id="mClose">Sluiten</button>';
@@ -688,26 +876,31 @@ function drawChart() {
     var ch = (b[1] - b[2]) - (a[1] - a[2]);
     $('chChange').innerHTML = '<span class="' + cls(ch) + '">' + eurS(ch) + '</span> <span class="mut">in periode</span>';
   }
-  var acc = css('--acc'), mut = css('--mut'), line = css('--line');
+  var alle = []; h.forEach(function (r) { alle.push(r[1], r[2]); });
+  var hi = Math.max.apply(null, alle), lo = Math.min.apply(null, alle), pad = (hi - lo) * .07 || Math.abs(hi) * .02 || 1;
+  var kEur = function (v) { return '€ ' + (Math.abs(v) >= 1000 ? new Intl.NumberFormat('nl-BE', { maximumFractionDigits: Math.abs(v) < 10000 ? 1 : 0 }).format(v / 1000) + 'k' : Math.round(v)); };
+  $('axHi').textContent = empty ? '' : kEur(hi); $('axLo').textContent = empty ? '' : kEur(lo); $('axHi').hidden = $('axLo').hidden = empty || priv();
   var cfg = {
     type: 'line',
+    plugins: [{ beforeDraw: function (c) { var a = c.chartArea; c.ctx.fillStyle = 'rgba(6,9,34,.93)'; c.ctx.fillRect(0, a.bottom, c.width, c.height - a.bottom); } }],
     data: {
       labels: h.map(function (r) { return r[0]; }),
       datasets: [
-        { data: h.map(function (r) { return r[1]; }), borderColor: acc, backgroundColor: acc + '22', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.2 },
-        { data: h.map(function (r) { return r[2]; }), borderColor: mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, stepped: true }
+        { data: h.map(function (r) { return r[1]; }), order: 2, borderColor: '#ffe9b8', borderWidth: 2.2, pointRadius: 0, tension: 0.15, fill: 'start',
+          backgroundColor: function (c) { var a = c.chart.chartArea; if (!a) return '#060922'; var g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, 'rgba(6,9,34,.3)'); g.addColorStop(1, 'rgba(6,9,34,.93)'); return g; } },
+        { data: h.map(function (r) { return r[2]; }), order: 1, borderColor: 'rgba(255,255,255,.85)', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, stepped: true }
       ]
     },
     options: {
-      responsive: true, maintainAspectRatio: false, animation: false,
+      responsive: true, maintainAspectRatio: false, animation: false, layout: { autoPadding: false },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { title: function (i) { return dfmt(i[0].label); }, label: function (i) { return (i.datasetIndex ? ' Geïnvesteerd: ' : ' Waarde: ') + eur(i.raw); } } }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: mut, maxTicksLimit: 4, maxRotation: 0, callback: function (v) { var k = this.getLabelForValue(v); return k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4); } } },
-        y: { grid: { color: line }, ticks: { color: mut, maxTicksLimit: 5, callback: function (v) { return '€' + (Math.abs(v) >= 1000 ? nf2.format(v / 1000).replace(/,00$/, '') + 'k' : v); } } }
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: '#fff', align: 'inner', maxTicksLimit: 4, maxRotation: 0, callback: function (v) { var k = this.getLabelForValue(v); return k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4); } } },
+        y: { display: false, min: lo - pad, max: hi + pad, ticks: {} }
       }
     }
   };
@@ -725,8 +918,8 @@ function renderPositions(sc) {
   $('posTitle').textContent = 'Posities (' + list.length + ')';
   $('posList').innerHTML = list.length ? list.map(function (p) {
     var up = typeof p.chg === 'number' ? p.value - p.value / (1 + p.chg / 100) : null; // zelfde berekening als Vandaag bovenaan
-    return '<button class="row prow" data-t="' + esc(p.ticker) + '"><div><span class="n">' + esc(p.name) + '</span><span class="v">' + eur(p.value) + '</span></div>' +
-      '<div class="s">' + esc(p.ticker) + ' · ' + nf4.format(p.qty) + ' st · ' + esc(p.brokers.join(', ')) + '</div>' +
+    return '<button class="row prow" data-t="' + esc(p.ticker) + '"><div class="hd"><span class="ld">' + p.brokers.slice(0, 2).reverse().map(function (b) { return '<i class="mt-' + brokerMT(b) + '"></i>'; }).join('') + '</span><div class="tx"><div><span class="n">' + esc(p.name) + '</span><span class="v">' + eur(p.value) + '</span></div>' +
+      '<div class="s" style="display:block">' + esc(p.ticker) + ' · ' + nf4.format(p.qty) + ' st · ' + esc(p.brokers.join(', ')) + '</div></div></div>' +
       '<div class="s l3"><span>vandaag ' + (up === null ? '–' : '<span class="' + cls(p.chg) + '">' + pct(p.chg / 100) + ' · ' + eurS(up) + '</span>') + '</span><span class="' + cls(p.pl) + '">' + eurS(p.pl) + ' · ' + pct(p.plPct) + '</span></div></button>';
   }).join('') : '<div class="empty">Nog geen open posities.</div>';
 }
@@ -832,7 +1025,6 @@ function closeModal() { $('modal').hidden = true; }
 $('modal').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
 
 /* Verdeling */
-var PAL = ['#c29a45', '#3f78b5', '#4f9d7c', '#b8574f', '#7d6aa8', '#3fa0ae', '#8c9a4a', '#c9784a', '#74839a', '#a8688f'];
 function renderAlloc(sc) {
   var opts = [['broker', 'Broker'], ['position', 'Positie']]
     .filter(function (o) { return o[0] !== 'broker' || (S.scope === 'ALL' && S.data.brokers.length > 1); });
@@ -843,15 +1035,12 @@ function renderAlloc(sc) {
   else src = sc.alloc[S.al] || {};
   var items = Object.keys(src).map(function (k) { return [k, src[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
   var tot = items.reduce(function (s, x) { return s + x[1]; }, 0);
-  $('alList').innerHTML = items.length ? items.map(function (x, i) {
-    return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + PAL[i % PAL.length] + '"></span><span class="n" style="font-weight:500">' + esc(x[0]) + '</span></div><div class="r"><div class="v">' + pct(tot ? x[1] / tot : 0).replace('+', '') + '</div><div class="s">' + eur(x[1]) + '</div></div></div>';
-  }).join('') : '<div class="empty">Geen gegevens.</div>';
-  if (S.charts.al) S.charts.al.destroy();
-  S.charts.al = mkChart($('alChart'), {
-    type: 'doughnut',
-    data: { labels: items.map(function (x) { return x[0]; }), datasets: [{ data: items.map(function (x) { return x[1]; }), backgroundColor: items.map(function (x, i) { return PAL[i % PAL.length]; }), borderColor: css('--card'), borderWidth: 2 }] },
-    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
-  });
+  items = items.filter(function (x) { return x[1] > 0; }); tot = sumBy(items, function (x) { return x[1]; });
+  var top = topItems(items), broker = S.al === 'broker', deel = function (v) { return pct(tot ? v / tot : 0).replace('+', ''); };
+  var kleur = function (n, i) { return broker ? brokerMT(n) : itemMT(top, i); };
+  $('alChart').innerHTML = items.length ? kaartenspel(top.map(function (x, i) { return [x[0], x[1], kleur(x[0], i), deel(x[1])]; })) : '';
+  $('alHint').hidden = !items.length;
+  $('alList').innerHTML = items.length ? items.map(function (x, i) { return metaalRij(kleur(x[0], i), esc(x[0]), '', eur(x[1]), deel(x[1])); }).join('') : '<div class="empty">Geen gegevens.</div>';
 }
 $('alChips').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
@@ -859,35 +1048,39 @@ $('alChips').addEventListener('click', function (e) {
 });
 
 /* Verkocht */
-function kpiHtml(list) { return list.map(function (x) { return '<div class="kpi"><span>' + x[0] + '</span><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join(''); }
 function groupSales(list, by) {
   var m = {};
   list.forEach(function (s) { var k = by(s), g = m[k] || (m[k] = { k: k, n: 0, buy: 0, sell: 0, pl: 0 }); g.n++; g.buy += s.basis; g.sell += s.proceeds; g.pl += s.pl; });
   return Object.keys(m).sort().map(function (k) { return m[k]; });
 }
-function groupRow(g, color) {
-  return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center">' + (color ? '<span class="dot" style="background:' + color + '"></span>' : '') + '<div><div class="n">' + esc(g.k) + '</div><div class="s">' + g.n + (g.n === 1 ? ' verkoop' : ' verkopen') + '<br>aankoop ' + eur(g.buy) + '<br>verkoop ' + eur(g.sell) + '</div></div></div>' +
-    '<div class="r"><div class="v ' + cls(g.pl) + '">' + eurS(g.pl) + '</div><div class="s">' + pct(g.buy ? g.pl / g.buy : 0) + '</div></div></div>';
-}
+var KM = { 'Aandelen': 'goud', 'ETF': 'blauw' };
+function verkoopInfo(g) { return g.n + (g.n === 1 ? ' verkoop' : ' verkopen') + '<br>aankoop ' + eur(g.buy) + '<br>verkoop ' + eur(g.sell); }
 function renderClosed(sc) {
   fillPeriod($('clYear'), $('clMonth'), sc.sales.map(function (s) { return s.key; }));
   var y = $('clYear').value, m = $('clMonth').value;
   var list = sc.sales.filter(function (s) { return inPeriod(s.key, y, m); });
   var pl = 0, proc = 0, buy = 0;
   list.forEach(function (s) { pl += s.pl; proc += s.proceeds; buy += s.basis; });
-  $('clKpis').innerHTML = kpiHtml([['Aankoopbedrag', eur(buy)], ['Verkoopbedrag', eur(proc)], ['Gerealiseerde W/V', eurS(pl), cls(pl)], ['Rendement', pct(buy ? pl / buy : 0), cls(pl)]]);
+  $('clTot').innerHTML = '<div class="' + cls(pl) + '">' + eurBig(pl, true) + '</div>';
+  $('clKpis').innerHTML = rgHtml([['Aankoopbedrag', eur(buy)], ['Verkoopbedrag', eur(proc)], ['Rendement', pct(buy ? pl / buy : 0), cls(pl)]]);
   var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
   var kinds = groupSales(list, function (s) { return s.kind || 'Onbekend'; });
   $('clSplit').hidden = !list.length;
-  $('clKind').innerHTML = kinds.map(function (g) { return groupRow(g, KC[g.k] || PAL[8]); }).join('');
-  $('clBrkWrap').hidden = !showB;
-  $('clBrk').innerHTML = showB ? groupSales(list, function (s) { return s.broker === 'Onbekend' ? 'Broker onbekend' : s.broker; }).map(function (g) { return groupRow(g); }).join('') : '';
-  if (S.charts.cl) S.charts.cl.destroy();
-  S.charts.cl = mkChart($('clChart'), {
-    type: 'doughnut',
-    data: { labels: kinds.map(function (g) { return g.k; }), datasets: [{ data: kinds.map(function (g) { return Math.abs(g.pl); }), backgroundColor: kinds.map(function (g) { return KC[g.k] || PAL[8]; }), borderColor: css('--card'), borderWidth: 2 }] },
-    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eurS(kinds[i.dataIndex].pl); } } } } }
+  var verlies = 0, groef = false, D = [];
+  var som = sumBy(kinds, function (g) { return Math.abs(g.pl); });
+  kinds.forEach(function (g) {
+    g.m = g.pl < -0.004 ? (verlies++ ? 'roos' : 'robijn') : KM[g.k] || 'grijs';
+    if (Math.abs(g.pl) < 0.005) return;
+    /* Groeven tussen de verkopen: enkel als ze samen precies het stuk vormen en het er niet te veel zijn */
+    var l = list.filter(function (s) { return (s.kind || 'Onbekend') === g.k; }), gr = [], c = 0;
+    if (l.length > 1 && l.length <= 8 && l.every(function (s) { return s.pl * g.pl > 0 && Math.abs(s.pl) / som > .015; }) && l.some(function (s) { return Math.abs(s.pl) / som > .06; })) { l.slice(0, -1).forEach(function (s) { c += s.pl / g.pl; gr.push(c); }); groef = true; }
+    D.push({ v: Math.abs(g.pl), m: g.m, h: g.pl < 0 ? 8 : 14, g: gr });
   });
+  $('clChart').innerHTML = D.length ? ring('rv', D, 85, [list.length, list.length === 1 ? 'verkoop' : 'verkopen']) : '';
+  $('clKind').innerHTML = kinds.map(function (g) { return metaalRij(g.m, esc(g.k), verkoopInfo(g), eurS(g.pl), pct(g.buy ? g.pl / g.buy : 0), cls(g.pl)); }).join('');
+  $('clHint').textContent = 'Hoe groter het stuk, hoe groter de winst of het verlies.' + (verlies ? ' Een verlies is rood en ligt lager.' : '') + (groef ? ' Elke groef scheidt twee verkopen.' : '');
+  $('clBrkWrap').hidden = !showB || !list.length;
+  $('clBrk').innerHTML = showB ? groupSales(list, function (s) { return s.broker === 'Onbekend' ? 'Broker onbekend' : s.broker; }).map(function (g) { return '<div class="mt-' + brokerMT(g.k) + '"><strong>' + esc(g.k) + '</strong><b class="' + cls(g.pl) + '">' + eurS(g.pl) + '</b>' + pct(g.buy ? g.pl / g.buy : 0) + ', ' + verkoopInfo(g) + '</div>'; }).join('') : '';
   $('clList').innerHTML = list.length ? list.map(function (s) {
     return '<div class="row" style="cursor:default"><div><div class="n">' + esc(s.old ? s.name : nameOf(s.ticker)) + '</div><div class="s">' + dfmt(s.key) + (s.old ? ' · aankoop ' + eur(s.basis) : ' · ' + nf4.format(s.qty) + ' st à ' + nf2.format(s.price) + ' ' + esc(s.cur)) + (showB ? ' · ' + esc(s.broker === 'Onbekend' ? 'broker onbekend' : s.broker + (s.derived ? ' (afgeleid)' : '')) : '') + '</div></div>' +
       '<div class="r"><div class="v ' + cls(s.pl) + '">' + eurS(s.pl) + '</div><div class="s">' + pct(s.basis ? s.pl / s.basis : 0) + ' · ' + (s.old ? 'verkoop ' : '') + eur(s.proceeds) + '</div></div></div>';
@@ -896,7 +1089,6 @@ function renderClosed(sc) {
 $('clYear').onchange = $('clMonth').onchange = function () { renderClosed(S.data.scopes[S.scope]); };
 
 /* Dividenden */
-var KC = { 'Aandelen': PAL[0], 'ETF': PAL[1] };
 function renderDivKind(list) {
   var m = {}, back = 0, tot = 0;
   list.forEach(function (d) {
@@ -905,17 +1097,10 @@ function renderDivKind(list) {
   });
   var ks = Object.keys(m).sort().map(function (k) { return m[k]; });
   $('dvKind').innerHTML = ks.map(function (g) {
-    return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + (KC[g.k] || PAL[8]) + '"></span><div><div class="n">' + esc(g.k) + '</div><div class="s">' + g.n + (g.n === 1 ? ' uitkering' : ' uitkeringen') + ' · bruto ' + eur(g.gross) + '</div></div></div>' +
-      '<div class="r"><div class="v">' + eur(g.net) + '</div><div class="s">' + pct(tot ? g.net / tot : 0).replace('+', '') + '</div></div></div>';
+    return metaalRij(KM[g.k] || 'grijs', esc(g.k), g.n + (g.n === 1 ? ' uitkering' : ' uitkeringen') + '<br>bruto ' + eur(g.gross), eur(g.net), pct(tot ? g.net / tot : 0).replace('+', ''));
   }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
   $('dvKindInfo').hidden = !back;
   $('dvKindInfo').textContent = 'Terugstortingen van makelaarsloon (' + eur(back) + ') zijn geen dividend en tellen hier niet mee.';
-  if (S.charts.dvk) S.charts.dvk.destroy();
-  S.charts.dvk = mkChart($('dvKindChart'), {
-    type: 'doughnut',
-    data: { labels: ks.map(function (g) { return g.k; }), datasets: [{ data: ks.map(function (g) { return g.net; }), backgroundColor: ks.map(function (g) { return KC[g.k] || PAL[8]; }), borderColor: css('--card'), borderWidth: 2 }] },
-    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
-  });
 }
 /* Export: altijd alle brokers samen, want de aangifte gaat over alles */
 function expRows(y) {
@@ -956,18 +1141,13 @@ function renderDividends(sc) {
   var list = sc.dividends.filter(function (d) { return inPeriod(d.key, y, m); });
   var g = 0, rv = 0, net = 0, src = {};
   list.forEach(function (d) { g += d.gross; rv += d.rv; net += d.net; var n = d.ticker ? nameOf(d.ticker) : d.name; src[n] = (src[n] || 0) + d.net; });
-  $('dvKpis').innerHTML = kpiHtml([['Netto ontvangen', eur(net), 'pos'], ['Bruto', eur(g)], ['Roerende voorheffing', eur(rv)], ['Aantal uitkeringen', String(list.length)]]);
+  $('dvTot').innerHTML = eurBig(net);
+  $('dvKpis').innerHTML = rgHtml([['Bruto', eur(g)], ['Roerende voorheffing', eur(rv)], ['Aantal uitkeringen', String(list.length)]]);
   var items = Object.keys(src).map(function (k) { return [k, src[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
-  $('dvSrc').innerHTML = items.map(function (x, i) {
-    return '<div class="row" style="cursor:default"><div style="display:flex;align-items:center"><span class="dot" style="background:' + PAL[i % PAL.length] + '"></span><span class="n" style="font-weight:500">' + esc(x[0]) + '</span></div><div class="r"><div class="v">' + eur(x[1]) + '</div><div class="s">' + pct(net ? x[1] / net : 0).replace('+', '') + '</div></div></div>';
-  }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
+  var top = topItems(items), D = top.map(function (x, i) { return { v: x[1], m: itemMT(top, i), h: 14 }; }).filter(function (d) { return d.v > 0; });
+  $('dvChart').innerHTML = D.length ? ring('rd', D, -60, [list.length, list.length === 1 ? 'uitkering' : 'uitkeringen']) : '';
+  $('dvSrc').innerHTML = items.map(function (x, i) { return metaalRij(itemMT(top, i), esc(x[0]), '', eur(x[1]), pct(net ? x[1] / net : 0).replace('+', '')); }).join('') || '<div class="empty">Geen dividenden in deze periode.</div>';
   renderDivKind(list); renderExport();
-  if (S.charts.dv) S.charts.dv.destroy();
-  S.charts.dv = mkChart($('dvChart'), {
-    type: 'doughnut',
-    data: { labels: items.map(function (x) { return x[0]; }), datasets: [{ data: items.map(function (x) { return x[1]; }), backgroundColor: items.map(function (x, i) { return PAL[i % PAL.length]; }), borderColor: css('--card'), borderWidth: 2 }] },
-    options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (i) { return ' ' + i.label + ': ' + eur(i.raw); } } } } }
-  });
   var showB = S.scope === 'ALL' && S.data.brokers.length > 1;
   $('dvList').innerHTML = list.map(function (d) {
     return '<div class="row" style="cursor:default"><div><div class="n">' + esc(d.ticker ? nameOf(d.ticker) : d.name) + '</div><div class="s">' + dfmt(d.key) + (showB ? ' · ' + esc(d.broker) : '') + ' · bruto ' + nf2.format(d.gross) + ' · RV ' + nf2.format(d.rv) + '</div></div>' +
@@ -1064,8 +1244,8 @@ function renderTax() {
   var T = S.data.tax; if (!T || !T.years.length) return;
   var Y = taxYear();
   $('txYear').innerHTML = T.years.slice().reverse().map(function (y) { return '<button class="chip ' + (y === Y ? 'on' : '') + '" aria-pressed="' + (y === Y) + '" data-y="' + y.year + '">' + y.year + '</button>'; }).join('');
-  $('txHero').innerHTML = '<div class="lbl">Te betalen meerwaardetaks ' + Y.year + '</div><div class="big">' + eur(Y.tax) + '</div>' +
-    '<div class="sub">' + (Y.taxable > 0 ? '10% op ' + eur(Y.taxable) + ' boven je vrijstelling' : 'Nog ' + eur(Y.remaining) + ' vrijstelling over') + '</div>';
+  $('txHero').innerHTML = boogSvg(Y.tax > 0 ? 1 : Y.exempt ? 1 - Y.remaining / Y.exempt : 0, Y.exempt) + '<div class="m0"><div class="lbl">Te betalen meerwaardetaks ' + Y.year + '</div>' + eurBig(Y.tax) +
+    '<div class="sub">' + (Y.taxable > 0 ? '10% op ' + eur(Y.taxable) + ' boven je vrijstelling' : 'Nog ' + eur(Y.remaining) + ' vrijstelling over') + '</div></div>';
   var now = String(Y.year) === S.data.today.slice(0, 4), O = T.open, first = Y.year === 2026;
   var amount = function (id, v) { $(id).textContent = eurS(v); $(id).className = cls(v); };
   $('txExH').textContent = 'Vrijstelling ' + Y.year; $('txExV').textContent = eur(Y.remaining) + ' over';
@@ -1235,7 +1415,7 @@ function renderAdd() {
     else if (f.t === 'two') inp = '<input type="hidden" data-f="' + k + '" value="' + esc(v) + '"><div class="two" role="group" aria-label="' + lab + '">' + f.o.map(function (o) { return '<button type="button" data-kind="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
     else inp = '<input data-f="' + k + '" ' + (f.t === 'num' ? 'type="text" inputmode="decimal"' : 'type="' + f.t + '"') + (f.list ? ' data-list="' + f.list + '" autocomplete="off" autocorrect="off" spellcheck="false"' + (k === 'ticker' ? ' autocapitalize="characters"' : '') : '') + (f.ph ? ' placeholder="' + f.ph + '"' : '') + ' value="' + esc(v) + '">';
     var tag = f.t === 'two' ? 'div' : 'label'; // in een label zou een tik naast de knoppen de eerste kiezen
-    html += '<' + tag + ' class="fld" data-w="' + k + '"><span>' + lab + '</span>' + inp + '</' + tag + '>';
+    html += '<' + tag + ' class="fld" data-w="' + k + '"><span>' + lab.replace(/ \((.+)\)$/, '<small>$1</small>') + '</span>' + inp + '</' + tag + '>';
   });
   $('addFields').innerHTML = html;
   $('addErr').textContent = '';
@@ -1312,15 +1492,18 @@ function addUpdate() {
   var fxw = document.querySelector('#addFields [data-w="fx"]');
   if (fxw) fxw.hidden = fv('currency') === 'EUR';
   addInputs().forEach(function (el, i, l) { el.setAttribute('enterkeyhint', i < l.length - 1 ? 'next' : 'done'); });
-  var s = '';
+  var cur = fv('currency') || 'EUR', lbl = TYPE_L[S.addType], v = 0, s = '', br = fv('broker');
   if (S.addType === 'buy' || S.addType === 'sell') {
     var g = pnum(fv('qty')) * pnum(fv('price')), ex = pnum(fv('fees')) + pnum(fv('tob'));
-    if (g) s = 'Brutobedrag: ' + nf2.format(g) + ' ' + (fv('currency') || 'EUR') + '<br>' + (S.addType === 'buy' ? 'Totaal te betalen' : 'Netto ontvangen') + ': ' + nf2.format(S.addType === 'buy' ? g + ex : g - ex) + (ex ? ' (kosten in EUR apart)' : '');
+    lbl = S.addType === 'buy' ? 'Totaal te betalen' : 'Netto ontvangen';
+    if (g) { v = S.addType === 'buy' ? g + ex : g - ex; s = 'Brutobedrag: ' + nf2.format(g) + ' ' + esc(cur) + (ex ? ' (kosten in EUR apart)' : ''); }
   } else if (S.addType === 'dividend') {
     var a = pnum(fv('amount')) || pnum(fv('qty')) * pnum(fv('price'));
-    if (a) s = 'Netto dividend: ' + nf2.format(a - pnum(fv('rv')) - pnum(fv('fees'))) + ' ' + (fv('currency') || 'EUR');
-  }
-  $('addSum').hidden = !s; $('addSum').innerHTML = s;
+    lbl = 'Netto dividend'; if (a) v = a - pnum(fv('rv')) - pnum(fv('fees'));
+  } else v = pnum(fv('amount'));
+  var bk = S.data.brokers.find(function (b) { return b.toLowerCase() === br.toLowerCase(); });
+  $('addSum').className = 'kaart bon k-' + (bk ? brokerMT(bk) : 'tot');
+  $('addSum').innerHTML = GRAVURE + '<div class="kt">' + esc(bk || br || 'Kies een broker') + '</div><div class="lbl">' + lbl + '</div>' + eurBig(v, false, cur) + '<div class="sub">' + s + '</div>';
 }
 $('addFields').addEventListener('input', function (e) {
   $('addErr').textContent = ''; $('addOk').hidden = true;
@@ -1403,6 +1586,7 @@ $('nav').addEventListener('click', function (e) {
   S.tab = b.getAttribute('data-tab');
   Array.prototype.forEach.call($('nav').children, function (c) { c.classList.toggle('on', c === b); });
   ['ov', 'al', 'cl', 'add', 'dv', 'tx'].forEach(function (t) { $('tab-' + t).hidden = t !== S.tab; });
+  document.body.classList.toggle('t-ov', S.tab === 'ov');
   $('scopeSeg').hidden = !S.data || S.data.brokers.length < 2 || S.tab === 'add'; // broker kies je daar in het formulier
   window.scrollTo(0, 0);
 });
