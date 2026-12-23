@@ -506,7 +506,7 @@ function render() {
   $('scopeSeg').innerHTML = ['ALL'].concat(d.brokers).map(function (s) {
     return '<button data-s="' + esc(s) + '" class="' + (s === S.scope ? 'on' : '') + '">' + esc(scopeLabel(s)) + '</button>';
   }).join('');
-  $('scopeSeg').hidden = d.brokers.length < 2;
+  $('scopeSeg').hidden = d.brokers.length < 2 || S.tab === 'add';
   var sc = d.scopes[S.scope];
   renderOverview(sc); renderPositions(sc); renderAlloc(sc); renderClosed(sc); renderDividends(sc); renderTax(); renderAdd();
 }
@@ -1254,6 +1254,7 @@ $('nav').addEventListener('click', function (e) {
   S.tab = b.getAttribute('data-tab');
   Array.prototype.forEach.call($('nav').children, function (c) { c.classList.toggle('on', c === b); });
   ['ov', 'al', 'cl', 'add', 'dv', 'tx'].forEach(function (t) { $('tab-' + t).hidden = t !== S.tab; });
+  $('scopeSeg').hidden = !S.data || S.data.brokers.length < 2 || S.tab === 'add'; // broker kies je daar in het formulier
   window.scrollTo(0, 0);
 });
 $('btnRefresh').onclick = function () { load(); };
