@@ -17,6 +17,7 @@
     "@capacitor/share": "^7.0.0",
     "@capgo/capacitor-social-login": "^7.0.0",
     "@capgo/capacitor-updater": "^7.0.0",
+    "@fontsource-variable/hanken-grotesk": "^5.0.0",
     "chart.js": "4.4.1"
   },
   "devDependencies": {
