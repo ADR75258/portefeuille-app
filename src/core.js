@@ -317,7 +317,16 @@ function tax_(txs, px, meta, photoAuto, cfgTax, warn, oldRows) {
   const uGains = known.reduce((s, x) => s + Math.max(0, x.gain), 0), uLosses = known.reduce((s, x) => s + Math.max(0, -x.gain), 0);
   const now = out.find(y => String(y.year) === today.slice(0, 4));
   const ifAll = now ? Math.max(0, now.result + uGains - uLosses - now.exempt) * TAX_RATE : 0; // taks als je vandaag alles verkoopt
-  return { years: out.reverse(), baseSet: cfgTax.base || {}, rate: TAX_RATE, held: heldThen, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, costGain: known.reduce((s, x) => s + x.costGain, 0), noPhoto: uniq_(open.filter(x => x.noPhoto).map(x => x.ticker)), taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
+  // komende jaren: vrijstelling als je verder niets realiseert
+  const ahead = [];
+  let ab = base, ap = pots.map(p => ({ y: p.y, a: p.a }));
+  for (let yr = last + 1; yr <= last + 5; yr++) {
+    ab = Math.max(ab, Number((cfgTax.base || {})[yr]) || 0);
+    ap = ap.filter(p => yr - p.y <= CARRY_YEARS);
+    ahead.push({ year: yr, exempt: ab + ap.reduce((s, p) => s + p.a, 0) });
+    ap.push({ y: yr, a: CARRY_STEP });
+  }
+  return { ahead: ahead, years: out.reverse(), baseSet: cfgTax.base || {}, rate: TAX_RATE, held: heldThen, open: { list: open, gains: uGains, losses: uLosses, result: uGains - uLosses, costGain: known.reduce((s, x) => s + x.costGain, 0), noPhoto: uniq_(open.filter(x => x.noPhoto).map(x => x.ticker)), taxIfAll: ifAll, noPrice: uniq_(noPrice) } };
 }
 /* Eén lijn per ronde (van eerste aankoop tot alles verkocht is) en per jaar, met daarin elke verkoop apart in sells.
    Meerdere lijnen uit Old portfolio voor dezelfde verkoop komen samen. */

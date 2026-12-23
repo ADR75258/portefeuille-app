@@ -83,6 +83,7 @@ details[open]>summary{margin-bottom:0}
 details>summary>b{margin-left:auto;white-space:nowrap}
 details>summary:has(>b)::after{margin-left:4px}
 details>summary>span small{display:block}
+.tips{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:var(--mut)}.tips li{margin-bottom:10px}.tips b{color:var(--ink)}
 details.sub{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 details.sub>summary{margin:-6px 0;font-size:14px}
 .card>summary+details.sub{border-top:0;margin-top:0}
@@ -296,6 +297,22 @@ h3{font-size:15px;margin:0 0 10px}
         <details class="sub"><summary><span>Posities in detail</span><small id="txOpenN"></small></summary><div class="list" id="txOpenList"></div></details>
         <details class="sub"><summary><span>In bezit op 31/12/2025</span><small id="txHeldN"></small></summary><div class="hint" style="margin:4px 0 0">Zo volgt het uit de volgorde van je lijnen in Transactions. Had je hetzelfde aandeel bij beide brokers, dan staat elke rekening apart, met een eigen gemiddelde.</div><div class="list" id="txHeld"></div></details>
       </details>
+      <details class="card" id="txTips"><summary><span>Meerwaardebelasting beperken</span></summary>
+        <div id="txTipNow"></div>
+        <details class="sub"><summary><span>Vrijstelling de komende jaren</span></summary><div id="txTipNext"></div></details>
+        <details class="sub"><summary><span>Regels die de belasting verlagen</span></summary><ul class="tips">
+          <li><b>Elk jaar een nieuwe vrijstelling.</b> Winst die je over meerdere jaren spreidt, valt telkens onder de vrijstelling van dat jaar. Voorbeeld: € 20.000 winst in één jaar kost € 1.000. Twee jaar na elkaar € 10.000 winst kost niets.</li>
+          <li><b>Er gaat maar een klein deel mee.</b> Van de eerste € 1.000 gaat wat je niet gebruikt mee naar het volgende jaar. De rest van de vrijstelling vervalt op 31 december.</li>
+          <li><b>Minderwaarden tellen enkel in hetzelfde jaar.</b> Ze verlagen eerst je winst van dat jaar. Blijft die winst toch al onder de vrijstelling, dan levert een minderwaarde geen belastingvoordeel op en gaat ze niet mee naar later.</li>
+          <li><b>Niet verkopen is niet betalen.</b> Zolang je een aandeel of ETF houdt, betaal je geen meerwaardebelasting.</li>
+          <li><b>Je oude aankoopprijs telt tot eind 2030.</b> Kocht je vóór 2026 duurder dan de slotkoers van 31/12/2025, dan verlaagt die prijs je winst. Je moet hem kunnen bewijzen: bewaar je aankoopborderellen.</li>
+          <li><b>De oudste stuks gaan eerst.</b> Per broker apart. Heb je hetzelfde aandeel bij beide brokers, dan kan de winst per broker verschillen.</li>
+          <li><b>De vrijstelling geldt per persoon.</b> Bij een koppel met een gezamenlijke aangifte heeft elke partner een eigen vrijstelling, voor de eigen aangegeven winst.</li>
+          <li><b>Kosten tellen niet mee.</b> Makelaarsloon en beurstaks verlagen je winst voor de fiscus niet. Verkopen en opnieuw kopen kost je ze twee keer.</li>
+          <li><b>Let op bij verkopen en meteen terugkopen.</b> Vraag eerst aan de fiscus of een belastingadviseur of dat in jouw geval kan. Winst uit speculatie of abnormaal beheer valt onder een ander regime, met een hoger tarief.</li>
+        </ul></details>
+        <div class="hint" style="margin:12px 0 0">Dit zijn de algemene regels en jouw eigen cijfers, geen advies om iets te kopen of te verkopen. Regels en bedragen kunnen wijzigen. Bij grote bedragen vraag je best een belastingadviseur.</div>
+      </details>
       <details class="card"><summary><span>Zo komt de app aan deze bedragen<small id="txCheckN"></small></span></summary>
         <div id="txCheck"></div>
         <div class="hint" style="margin:12px 0 0">10% op de meerwaarden van alle rekeningen samen, van 1 januari tot 31 december, zonder makelaarsloon of beurstaks. De verkopen komen uit Old portfolio; aantal, datum en prijs per stuk uit Transactions. Minderwaarden tellen enkel mee in hetzelfde jaar. De oudste stuks worden eerst verkocht (FIFO), per broker apart. Gekocht vóór 2026: de koers op 31/12/2025 is het startpunt. Tot eind 2030 mag je hogere gemiddelde aankoopprijs (per broker apart) de winst tot nul verlagen, maar geen minderwaarde opleveren. Je belegt met opt-out: je broker houdt niets in en je geeft alles zelf aan. Dit is een schatting, geen belastingadvies.</div>
@@ -309,6 +326,7 @@ h3{font-size:15px;margin:0 0 10px}
         <div id="addFields"></div>
         <div class="sum" id="addSum" hidden></div>
         <div class="err" id="addErr"></div>
+        <div class="foto" id="addOk" role="status" style="padding-bottom:10px" hidden></div>
         <button class="btn p" id="addSave">Toevoegen aan sheet</button>
       </div>
     </section>
@@ -996,6 +1014,13 @@ function renderTax() {
     (odd.length ? '<div class="hint neg" style="margin:10px 0 0">Bedrag in Old portfolio wijkt meer dan 1% af van Transactions: ' + esc(odd.map(function (s) { return s.name; }).join(', ')) + '. Tik op de verkoop om beide te zien.</div>' : '') +
     (own.length ? '<div class="hint neg" style="margin:10px 0 0">De koers op 31/12/2025 die je zelf invulde wijkt meer dan 10% af van Yahoo: ' + esc(own.map(nameOf).join(', ')) + '. Kijk ze na.</div>' : '');
   $('txOpen').hidden = !now;
+  $('txTips').hidden = !now;
+  $('txTipNow').innerHTML = kvRow('Nog belastingvrije winst mogelijk in ' + Y.year, eur(Y.remaining), 'pos') +
+    kvRow('Daarvan vervalt op 31 december', eur(Math.max(0, Y.remaining - Y.nextCarry))) +
+    kvRow('Ongerealiseerde meerwaarden', eurS(O.gains), cls(O.gains)) + kvRow('Ongerealiseerde minderwaarden', eurS(-O.losses), cls(-O.losses)) +
+    kvRow('Taks als je vandaag alles verkoopt', eur(O.taxIfAll));
+  $('txTipNext').innerHTML = (T.ahead || []).map(function (a) { return kvRow(String(a.year), eur(a.exempt)); }).join('') +
+    '<div class="hint" style="margin:10px 0 0">Zoveel winst is elk jaar vrij als je tot dan niets meer met winst verkoopt. Zonder de indexering die nog moet komen. Het maximum is je basisvrijstelling plus € 5.000.</div>';
   $('txOpenCalc').innerHTML = kvRow('Ongerealiseerde meer- of minderwaarde', eurS(O.result), cls(O.result)) + kvRow('Taks ' + Y.year + ' als je vandaag alles verkoopt', eur(O.taxIfAll)) +
     '<div class="hint" style="margin:10px 0 0">Hierop betaal je nu niets: het telt pas mee als je verkoopt. Dit wijkt af van Niet-gerealiseerd op Overzicht, want hier is de koers op 31/12/2025 het startpunt en tellen kosten niet mee.' +
     (O.noPrice.length ? ' Zonder koers, niet meegerekend: ' + esc(O.noPrice.map(nameOf).join(', ')) + '.' : '') + '</div>';
@@ -1094,10 +1119,10 @@ var F = {
 var BY = {
   buy: ['date', 'broker', 'ticker', 'name', 'kind', 'qty', 'price', 'currency', 'fx', 'fees', 'tobPct', 'tob'],
   dividend: ['date', 'broker', 'ticker', 'name', 'amount', 'rv'],
-  deposit: ['date', 'broker', 'amount', 'currency']
+  deposit: ['date', 'broker', 'amount']
 };
 BY.sell = BY.buy; BY.withdrawal = BY.deposit;
-var LBL = { dividend: { qty: 'Aantal aandelen', price: 'Dividend per aandeel', amount: 'Bruto dividendbedrag' } };
+var LBL = { dividend: { qty: 'Aantal aandelen', price: 'Dividend per aandeel', amount: 'Bruto dividendbedrag' }, deposit: { amount: 'Bedrag in EUR' }, withdrawal: { amount: 'Bedrag in EUR' } };
 
 /* Bedrag lezen zoals we het in België schrijven: 10.000 = tienduizend, 1.500,50 = duizend vijfhonderd en een half */
 function pdec(v) { v = String(v || '').replace(/[\s€]/g, ''); if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isFinite(n) ? n : 0; }
@@ -1112,14 +1137,14 @@ function renderAdd() {
     '<div class="hint">Koppel eerst je types in Instellingen.</div>';
   var keep = {};
   Array.prototype.forEach.call(document.querySelectorAll('#addFields [data-f]'), function (el) { keep[el.getAttribute('data-f')] = el.value; });
-  var fs = BY[S.addType].filter(function (k) { return d.mapped.indexOf(k) > -1; });
+  var can = (d.mappedBy || {})[S.addType] || d.mapped, fs = BY[S.addType].filter(function (k) { return can.indexOf(k) > -1; });
   var html = '';
   fs.forEach(function (k) {
     var f = F[k], lab = (LBL[S.addType] || {})[k] || f.l, v = keep[k] != null ? keep[k] : '';
     if (k === 'date' && !v) v = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     if (k === 'currency' && !v) v = 'EUR';
     var inp;
-    if (f.t === 'sel') inp = '<select data-f="' + k + '">' + f.o.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
+    if (f.t === 'sel') inp = '<select data-f="' + k + '">' + (v ? '' : '<option value="">Kies…</option>') + f.o.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
     else inp = '<input data-f="' + k + '" ' + (f.t === 'num' ? 'type="text" inputmode="decimal"' : 'type="' + f.t + '"') + (f.list ? ' list="' + f.list + '" autocapitalize="characters"' : '') + (f.ph ? ' placeholder="' + f.ph + '"' : '') + ' value="' + esc(v) + '">';
     html += '<label class="fld" data-w="' + k + '"><span>' + lab + '</span>' + inp + '</label>';
   });
@@ -1131,7 +1156,7 @@ function renderAdd() {
 }
 $('addTypes').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
-  S.addType = b.getAttribute('data-ty'); renderAdd();
+  S.addType = b.getAttribute('data-ty'); $('addOk').hidden = true; renderAdd();
 });
 function fv(k) { var el = document.querySelector('#addFields [data-f="' + k + '"]'); return el ? el.value.trim() : ''; }
 function addUpdate() {
@@ -1148,7 +1173,7 @@ function addUpdate() {
   $('addSum').hidden = !s; $('addSum').innerHTML = s;
 }
 $('addFields').addEventListener('input', function (e) {
-  $('addErr').textContent = '';
+  $('addErr').textContent = ''; $('addOk').hidden = true;
   if (e.target.getAttribute('data-f') === 'ticker') tickerLookup(e.target.value);
   addUpdate();
 });
@@ -1160,7 +1185,13 @@ function tickerLookup(v) {
   clearTimeout(lookT);
   if (!n) return;
   var known = S.data.tickers.find(function (x) { return x.ticker === tk; });
-  if (known) { n.value = known.name; return; }
+  var kd = document.querySelector('#addFields [data-f="kind"]');
+  if (known) {
+    n.value = known.name;
+    if (kd && known.kind) kd.value = known.kind;
+    if (c && (known.cur === 'EUR' || known.cur === 'USD')) c.value = known.cur;
+    return;
+  }
   n.value = '';
   if (!/^[A-Z0-9.\-]+:[A-Z0-9.\-]+$/.test(tk)) return;
   n.placeholder = 'Naam opzoeken…';
@@ -1191,11 +1222,24 @@ $('addSave').onclick = function () {
   else if (ty === 'dividend' && !(tx.amount > 0 || tx.qty * tx.price > 0)) err = 'Vul het dividendbedrag in.';
   else if ((ty === 'deposit' || ty === 'withdrawal') && !(tx.amount > 0)) err = 'Vul het bedrag in.';
   else if (tx.ticker && !/^[A-Z0-9.\-]+(:[A-Z0-9.\-]+)?$/i.test(tx.ticker)) err = 'Gebruik het Google-formaat, bv. EPA:CW8.';
+  else if (tx.date > S.data.today) err = 'De datum ligt in de toekomst.';
+  else if ((ty === 'buy' || ty === 'sell') && document.querySelector('#addFields [data-f="kind"]') && !tx.kind) err = 'Kies ETF of aandeel.';
+  var left = null;
+  if (!err && ty === 'sell') {
+    var bk = Object.keys(S.data.scopes).find(function (b) { return b.toLowerCase() === tx.broker.toLowerCase(); });
+    var ps = bk && S.data.scopes[bk].positions.find(function (p) { return p.ticker === tx.ticker.toUpperCase(); }), have = ps ? ps.qty : 0;
+    left = have - tx.qty;
+    if (left < -1e-6) err = 'Volgens je sheet heb je ' + (have ? nf4.format(have) + ' stuks' : 'geen stuks') + ' van dit aandeel bij ' + tx.broker + '. Kijk het aantal, de ticker en de broker na.';
+  }
   if (err) { $('addErr').textContent = err; return; }
+  $('addErr').textContent = ''; $('addOk').hidden = true;
   var btn = this; btn.disabled = true; busy(true);
   call('addTransaction', S.token, tx).then(function (r) {
-    toast((TYPE_L[ty] || 'Transactie') + ' toegevoegd in rij ' + r.row + '.');
-    ['qty', 'price', 'fx', 'fees', 'tob', 'rv', 'amount', 'ticker', 'name'].forEach(function (k) { var el = document.querySelector('#addFields [data-f="' + k + '"]'); if (el) el.value = ''; });
+    $('addOk').innerHTML = '<b>' + (TYPE_L[ty] || 'Transactie') + ' toegevoegd</b><div class="hint" style="margin:4px 0 0">Staat in rij ' + r.row + ' van het tabblad ' + esc(r.sheet) + '.' +
+      (r.blank && r.blank.length ? ' <span class="neg">Leeg gelaten, vul zelf aan in je sheet: ' + esc(r.blank.join(', ')) + '.</span>' : '') +
+      (left !== null && Math.abs(left) < 1e-6 ? ' Je hebt nu alles van dit aandeel bij deze broker verkocht. Zet de verkoop ook in Old portfolio: pas dan telt ze mee bij Gerealiseerd.' : '') + '</div>';
+    $('addOk').hidden = false;
+    ['qty', 'price', 'fx', 'fees', 'tob', 'rv', 'amount', 'ticker', 'name', 'kind'].forEach(function (k) { var el = document.querySelector('#addFields [data-f="' + k + '"]'); if (el) el.value = ''; });
     addUpdate();
     return (ty === 'buy' || ty === 'sell') ? rebuild() : load(true);
   }).catch(function (e) { $('addErr').textContent = msg(e); })

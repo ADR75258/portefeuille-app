@@ -640,11 +640,16 @@ export const api = {
       names[tk] = (p && p.name) || (tx && tx.name) || (live.q[tk] && live.q[tk].name) || tk;
     });
     const fr = await formulaCols(cfg);
-    const mapped = Object.keys(cfg.cols).filter(k => cfg.cols[k] && !fr[cfg.cols[k]]);
+    const free = o => Object.keys(cfg.cols).filter(k => cfg.cols[k] && !o[cfg.cols[k]]);
+    const mapped = free(fr.last);
+    const lastTx = {}; // munt en soort van de laatste transactie per aandeel, om het invoerscherm juist voor te stellen
+    txs.forEach(x => { if (x.type === 'buy' || x.type === 'sell') lastTx[x.ticker] = x; });
     if (cfg.kindCol) mapped.push('kind');
     if (cfg.tobPctCol) mapped.push('tobPct');
     if (map.div) mapped.push('amount', 'rv');
     if (map.dep) mapped.push('amount');
+    const more = ['kind', 'tobPct'].filter(k => mapped.includes(k));
+    const mappedBy = { buy: uniq_(free(fr.buy).concat(more)), sell: uniq_(free(fr.sell).concat(more)) };
     const types = uniq_(Object.keys(cfg.typeMap || {}).map(k => cfg.typeMap[k]).filter(x => x !== 'ignore'));
     if (map.div) types.push('dividend');
     if (map.dep) types.push('deposit', 'withdrawal');
@@ -652,8 +657,8 @@ export const api = {
     return {
       brokers, scopes, tax, names, photoAuto: photo,
       history: hist.scopes || {}, historyUpdated: hist.updated || '', histStale: !hist.updated || hist.sig !== sig(txs) || hist.updated.slice(0, 10) !== today,
-      tickers: tickers.map(tk => ({ ticker: tk, name: names[tk] })),
-      mapped: uniq_(mapped), typesAvailable: uniq_(types), warnings: uniq_(warn).slice(0, 15), today,
+      tickers: tickers.map(tk => ({ ticker: tk, name: names[tk], kind: kind[tk] ? (kind[tk] === 'ETF' ? 'ETF' : 'STOCK') : '', cur: (lastTx[tk] || {}).currency || '' })),
+      mapped: uniq_(mapped), mappedBy, typesAvailable: uniq_(types), warnings: uniq_(warn).slice(0, 15), today,
       sheets: map, email: ls.get('email', ''), depSum
     };
   },
@@ -667,7 +672,7 @@ export const api = {
     const ty = tx.type;
     const d = toDate_(tx.date);
     if (!d) throw new Error('Ongeldige datum.');
-    const dateF = '=DATE(' + d.getFullYear() + ',' + (d.getMonth() + 1) + ',' + d.getDate() + ')';
+    const dateF = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5); // echte datum, zoals Sheets ze bewaart
     const n = v => (v === '' || v == null ? '' : num_(v));
     if (ty === 'buy' || ty === 'sell') {
       const tv = Object.keys(cfg.typeMap).find(k => cfg.typeMap[k] === ty);
@@ -679,8 +684,12 @@ export const api = {
       put(C.currency, tx.currency); put(C.fx, tx.currency !== 'EUR' ? n(tx.fx) : ''); put(C.qty, n(tx.qty)); put(C.price, n(tx.price));
       put(C.fees, n(tx.fees)); put(C.tob, n(tx.tob)); put(C.broker, sheetBroker('tx', tx.broker));
       put(cfg.kindCol, tx.kind);
-      if (cfg.tobPctCol && tx.tobPct !== '' && tx.tobPct != null) vals[cfg.tobPctCol] = prev => { const o = num_(prev && prev[cfg.tobPctCol - 1]); return o > 0 && o < 0.05 ? n(tx.tobPct) / 100 : n(tx.tobPct); };
-      return appendRow(cfg.sheet, C.date, vals);
+      if (cfg.tobPctCol && tx.tobPct !== '' && tx.tobPct != null) vals[cfg.tobPctCol] = prev => { const o = num_(prev && prev[cfg.tobPctCol - 1]); return o > 0 && o < 0.05 ? Math.round(n(tx.tobPct) * 1e6) / 1e8 : n(tx.tobPct); };
+      // formules komen van de laatste rij die er het best op lijkt: een verkoop rekent anders dan een aankoop
+      const g = (r, c) => String((c && r[c - 1]) == null ? '' : r[c - 1]).trim();
+      return appendRow(cfg.sheet, C.date, vals, r => (cfg.typeMap[g(r, C.type)] === ty ? 8 : 0) +
+        (g(r, C.currency).toUpperCase() === String(tx.currency || 'EUR').toUpperCase() ? 4 : 0) +
+        (brokerKey(g(r, C.broker)) === brokerKey(tx.broker) ? 2 : 0) + (g(r, cfg.kindCol) === tx.kind ? 1 : 0));
     }
     if (ty === 'deposit' || ty === 'withdrawal') {
       if (!map.dep) throw new Error('Geen tabblad met stortingen gevonden.');
@@ -714,48 +723,60 @@ export const api = {
   }
 };
 
-/* Nieuwe rij onder de laatste rij met een datum. Neemt formules en opmaak van de rij erboven over
-   en schrijft nooit over een cel met een formule. */
-async function appendRow(title, dateCol, vals) {
+/* Rekent een cel echt iets uit? Een vaste datum of een som als =100/3 is gewoon een waarde van die ene rij. */
+const isCalc = v => typeof v === 'string' && v.charAt(0) === '=' && !/^=\s*(DATE\([\d;, ]+\)|[\d.,+\-*\/() ]+)$/i.test(v);
+
+/* Nieuwe rij onder de laatste rij met een datum. Neemt formules en opmaak over van de rij erboven, of van de laatste rij met
+   de hoogste score. Schrijft nooit over een formule. Alles gaat in één opdracht: het lukt helemaal of er verandert niets. */
+async function appendRow(title, dateCol, vals, score) {
   const info = await sheetList();
   const sh = info.sheets.find(s => s.title === title);
   if (!sh) throw new Error('Tabblad "' + title + '" niet gevonden.');
   const [rows, forms] = await Promise.all([getValues([title]).then(x => x[0]), getValues([title], 'FORMULA').then(x => x[0])]);
-  let last = 0;
-  rows.forEach((r, i) => { if (cellDate(r[dateCol - 1])) last = i + 1; });
+  let last = 0, from = 0, best = -1;
+  rows.forEach((r, i) => {
+    if (!cellDate(r[dateCol - 1])) return;
+    last = i + 1;
+    const p = score ? score(r) : 0;
+    if (p >= best) { best = p; from = i + 1; }
+  });
   const target = (last || Math.max(1, rows.length)) + 1;
   const width = Math.max((rows[0] || []).length, ...Object.keys(vals).map(Number));
-  const prevF = last ? (forms[last - 1] || []) : [];
-  const isF = c => typeof prevF[c - 1] === 'string' && prevF[c - 1].charAt(0) === '=';
-  const reqs = [];
-  if (last) reqs.push({ insertDimension: { range: { sheetId: sh.id, dimension: 'ROWS', startIndex: target - 1, endIndex: target }, inheritFromBefore: true } });
-  if (last) reqs.push({ copyPaste: { source: { sheetId: sh.id, startRowIndex: last - 1, endRowIndex: last, startColumnIndex: 0, endColumnIndex: width },
-    destination: { sheetId: sh.id, startRowIndex: target - 1, endRowIndex: target, startColumnIndex: 0, endColumnIndex: width }, pasteType: 'PASTE_NORMAL' } });
-  if (reqs.length) await gfetch(API + sid() + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: reqs }) });
-  const row = [];
-  for (let c = 1; c <= width; c++) {
-    if (isF(c)) row.push(null);
-    else if (typeof vals[c] === 'function') row.push(vals[c](last ? rows[last - 1] : null));
-    else row.push(vals[c] !== undefined ? vals[c] : '');
+  const src = from ? rows[from - 1] : [], srcF = from ? (forms[from - 1] || []) : [];
+  const at = (c0, c1) => ({ sheetId: sh.id, startRowIndex: target - 1, endRowIndex: target, startColumnIndex: c0, endColumnIndex: c1 });
+  const reqs = [], blank = [];
+  if (last) {
+    reqs.push({ insertDimension: { range: { sheetId: sh.id, dimension: 'ROWS', startIndex: target - 1, endIndex: target }, inheritFromBefore: true } });
+    reqs.push({ copyPaste: { source: { sheetId: sh.id, startRowIndex: from - 1, endRowIndex: from, startColumnIndex: 0, endColumnIndex: width }, destination: at(0, width), pasteType: 'PASTE_NORMAL' } });
   }
-  await gfetch(API + sid() + '/values/' + encodeURIComponent(q(title) + '!A' + target) + '?valueInputOption=USER_ENTERED', {
-    method: 'PUT', body: JSON.stringify({ values: [row] })
-  });
-  return { row: target };
+  for (let c = 1; c <= width; c++) {
+    if (isCalc(srcF[c - 1])) continue;
+    let v = typeof vals[c] === 'function' ? vals[c](from ? src : null) : vals[c];
+    if (v === undefined || v === null) v = '';
+    if (v === '' && String(src[c - 1] == null ? '' : src[c - 1]).trim()) blank.push(String((rows[0] || [])[c - 1] || 'kolom ' + c).replace(/\s+/g, ' ').trim());
+    reqs.push({ updateCells: { range: at(c - 1, c), rows: [{ values: [v === '' ? {} : { userEnteredValue: typeof v === 'number' ? { numberValue: v } : { stringValue: String(v) } }] }], fields: 'userEnteredValue' } });
+  }
+  if (typeof src[dateCol - 1] !== 'number') reqs.push({ repeatCell: { range: at(dateCol - 1, dateCol), cell: { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/mm/yyyy' } } }, fields: 'userEnteredFormat.numberFormat' } });
+  await gfetch(API + sid() + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: reqs }) });
+  return { row: target, sheet: title, blank };
 }
 
+/* Kolommen met een formule in de laatste rij, en in de laatste aankoop en verkoop apart. */
 async function formulaCols(cfg) {
   const f = (await getValues([cfg.sheet], 'FORMULA'))[0] || [];
-  for (let i = f.length - 1; i >= cfg.headerRow; i--) {
+  const out = {};
+  for (let i = f.length - 1; i >= cfg.headerRow && !(out.last && out.buy && out.sell); i--) {
     const r = f[i] || [];
     if (r.filter(x => x !== '' && x != null).length < 3) continue;
     const o = {};
-    r.forEach((v, c) => { if (typeof v === 'string' && v.charAt(0) === '=') o[c + 1] = true; });
-    return o;
+    r.forEach((v, c) => { if (isCalc(v)) o[c + 1] = true; });
+    const ty = (cfg.typeMap || {})[String(r[cfg.cols.type - 1] == null ? '' : r[cfg.cols.type - 1]).trim()];
+    if (!out.last) out.last = o;
+    if (ty && !out[ty]) out[ty] = o;
   }
-  return {};
+  const l = out.last || {};
+  return { last: l, buy: out.buy || l, sell: out.sell || l };
 }
-
 function sig(txs) { return uniq_(txs.map(t => t.broker)).sort().join(',') + ':' + txs.length + ':' + txs.filter(t => t.type === 'buy' || t.type === 'sell').map(t => t.key + t.ticker + t.qty).join('').length; }
 
 /* Waarde-evolutie opbouwen uit transacties + historische slotkoersen (zelfde logica als vroeger). */
