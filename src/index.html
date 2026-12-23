@@ -223,6 +223,7 @@ nav{background:#080c2b;border-top:1px solid #1a2050;padding:8px 6px calc(10px + 
 .lock{background:linear-gradient(#060922,#07146a 45%,#2a1c7c 78%,#7c2882)}.lock h2{font-size:21px;font-weight:500}.lock svg{color:#f0c97e}.dots i{border-color:#f0c97e}.dots i.on{background:#f0c97e;border-color:#f0c97e}
 .pad button{background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);font-weight:500}.pad button.x{background:none;box-shadow:none}.pad button.ok{background:linear-gradient(100deg,#e2b25c,#fbe2a8 52%,#dba94f);color:#1d1503}
 .warn{margin:20px 16px 0!important}
+.av{display:inline-block;min-width:18px;height:18px;border-radius:9px;margin-right:6px;font:700 12px/18px "Hanken Grotesk",Roboto,sans-serif;text-align:center;color:#060922;background:var(--pos)}.av.v{background:var(--neg)}
 .priv svg .pv{filter:blur(6px)}
 </style>
 </head>
@@ -899,7 +900,7 @@ function drawChart() {
         tooltip: { callbacks: { title: function (i) { return dfmt(i[0].label); }, label: function (i) { return (i.datasetIndex ? ' Geïnvesteerd: ' : ' Waarde: ') + eur(i.raw); } } }
       },
       scales: {
-        x: { grid: { display: false }, border: { display: false }, ticks: { color: '#fff', align: 'inner', maxTicksLimit: 4, maxRotation: 0, callback: function (v) { var k = this.getLabelForValue(v); return k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4); } } },
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: '#fff', align: 'inner', maxTicksLimit: 4, maxRotation: 0, callback: function (v, i) { var k = this.getLabelForValue(v); return (i ? '' : '\u00a0\u00a0\u00a0') + k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4); } } },
         y: { display: false, min: lo - pad, max: hi + pad, ticks: {} }
       }
     }
@@ -939,7 +940,7 @@ function openPosition(tk) {
     '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:24px">' + (p.price ? nf2.format(p.price) + ' ' + esc(p.cur) : '–') + '</b><span id="pChg" style="font-size:14px"></span></div>' +
     '<div class="cv" style="height:200px"><canvas id="pChart"></canvas><div id="pEmpty" class="empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">Koersen laden…</div></div>' +
     '<div class="chips" id="pRange" style="margin:10px 0 6px;justify-content:space-between"></div>' +
-    '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:12px" class="mut"><span><span class="dot" style="background:var(--acc)"></span>Koers</span><span><span class="dot" style="background:var(--mut)"></span>Jouw gem. aankoopkoers</span><span><span class="dot" style="background:var(--pos)"></span>Aankoop</span><span><span class="dot" style="background:var(--neg)"></span>Verkoop</span></div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:12px" class="mut"><span><span class="dot" style="background:var(--acc)"></span>Koers</span><span><span class="dot" style="background:var(--mut)"></span>Jouw gem. aankoopkoers</span><span><i class="av a">A</i>Aankoop</span><span><i class="av v">V</i>Verkoop</span></div>' +
     kv('Waarde', eur(p.value)) + kv('Winst / verlies', eurS(p.pl) + ' (' + pct(p.plPct) + ')', cls(p.pl)) +
     kv('Aantal', nf4.format(p.qty) + ' st') + kv('Huidige koers', p.price ? nf2.format(p.price) + ' ' + esc(p.cur) : 'onbekend') +
     kv('Gem. aankoopprijs incl. kosten', eur(p.cost / p.qty)) + kv('Aankoopwaarde', eur(p.cost)) +
@@ -995,30 +996,56 @@ function drawPosChart(p) {
     $('pChg').innerHTML = '<span class="' + cls(ch) + '">' + pct(ch) + '</span> <span class="mut">in periode</span>';
   }
   var idx = {}; pts.forEach(function (r, i) { idx[r[0]] = i; });
-  var buys = pts.map(function () { return null; }), sells = buys.slice();
+  var buys = pts.map(function () { return null; }), sells = buys.slice(), marks = [];
   (p.trades || []).forEach(function (t) {
     if (!pts.length || t[0] < pts[0][0]) return;
     var i = idx[t[0]];
     if (i === undefined) { for (var j = 0; j < pts.length; j++) { if (pts[j][0] >= t[0]) { i = j; break; } } }
     if (i === undefined) return;
-    (t[1] === 'buy' ? buys : sells)[i] = t[2];
+    (t[1] === 'buy' ? buys : sells)[i] = t[2]; marks.push({ i: i, buy: t[1] === 'buy' });
   });
   var acc = css('--acc'), mut = css('--mut');
   if (S.charts.pos) S.charts.pos.destroy();
   S.charts.pos = mkChart($('pChart'), {
-    type: 'line',
+    type: 'line', plugins: [{ afterDatasetsDraw: function (c) { drawMarks(c, marks, pts); } }],
     data: { labels: pts.map(function (r) { return r[0]; }), datasets: [
-      { data: pts.map(function (r) { return r[1]; }), borderColor: acc, backgroundColor: acc + '22', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.15 },
-      { data: pts.map(function () { return p.avgLocal || null; }), borderColor: mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false },
-      { data: buys, showLine: false, pointRadius: 5, pointBackgroundColor: css('--pos'), borderColor: '#fff', borderWidth: 1.5 },
-      { data: sells, showLine: false, pointRadius: 5, pointBackgroundColor: css('--neg'), borderColor: '#fff', borderWidth: 1.5 }
+      { data: pts.map(function (r) { return r[1]; }), yAxisID: 'y', borderColor: acc, backgroundColor: acc + '22', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.15 },
+      { data: pts.map(function () { return p.avgLocal || null; }), yAxisID: 'y', borderColor: mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false },
+      { data: buys, yAxisID: 'h', showLine: false, pointRadius: 0, pointHoverRadius: 0, backgroundColor: css('--pos'), borderColor: css('--pos') },
+      { data: sells, yAxisID: 'h', showLine: false, pointRadius: 0, pointHoverRadius: 0, backgroundColor: css('--neg'), borderColor: css('--neg') }
     ] },
     options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
       plugins: { legend: { display: false }, tooltip: { filter: function (i) { return i.raw != null; }, callbacks: { title: function (i) { return dfmt(i[0].label); },
         label: function (i) { return [' Koers: ', ' Gem. aankoop: ', ' Aankoop: ', ' Verkoop: '][i.datasetIndex] + nf2.format(i.raw) + ' ' + (h.cur || p.cur); } } } },
       scales: { x: { grid: { display: false }, ticks: { color: mut, maxTicksLimit: 4, maxRotation: 0, callback: function (v) { var k = this.getLabelForValue(v); return k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4); } } },
-        y: { grid: { color: css('--line') }, ticks: { color: mut, maxTicksLimit: 5 } } } }
+        h: { axis: 'y', display: false }, y: { axis: 'y', grace: marks.length ? '24%' : 0, grid: { color: css('--line') }, ticks: { color: mut, maxTicksLimit: 5 } } } }
   });
+}
+/* Aankopen (A, onderaan) en verkopen (V, bovenaan) als label met een lijn naar de koers. Labels die elkaar zouden raken, worden er een met het aantal. */
+function drawMarks(c, marks, pts) {
+  var a = c.chartArea, g = c.ctx, X = c.scales.x, Y = c.scales.y;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  [true, false].forEach(function (buy) {
+    var kl = css(buy ? '--pos' : '--neg'), y = buy ? a.bottom - 13 : a.top + 13, groep = [];
+    marks.filter(function (m) { return m.buy === buy; }).sort(function (p, q) { return p.i - q.i; }).forEach(function (m) {
+      var x = X.getPixelForValue(m.i), l = groep[groep.length - 1];
+      if (l && x - l.xs[l.xs.length - 1] < 27) l.xs.push(x); else groep.push(l = { xs: [x], is: [] });
+      l.is.push(m.i);
+    });
+    groep.forEach(function (l) {
+      var n = l.xs.length, w = n > 1 ? (n > 9 ? 42 : 36) : 22, x = Math.max(a.left + w / 2, Math.min(a.right - w / 2, (l.xs[0] + l.xs[n - 1]) / 2));
+      g.strokeStyle = g.fillStyle = kl; g.lineWidth = 1.4;
+      l.xs.forEach(function (px, k) {
+        var py = Y.getPixelForValue(pts[l.is[k]][1]);
+        g.globalAlpha = .75; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(Math.max(x - w / 2 + 6, Math.min(x + w / 2 - 6, px)), y); g.lineTo(px, py); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      });
+      l.xs.forEach(function (px, k) { var py = Y.getPixelForValue(pts[l.is[k]][1]); g.beginPath(); g.arc(px, py, 5, 0, 7); g.fillStyle = '#060922'; g.fill(); g.beginPath(); g.arc(px, py, 3.6, 0, 7); g.fillStyle = kl; g.fill(); });
+      g.beginPath(); g.moveTo(x - w / 2 + 11, y - 11); g.arcTo(x + w / 2, y - 11, x + w / 2, y, 11); g.arcTo(x + w / 2, y + 11, x, y + 11, 11); g.arcTo(x - w / 2, y + 11, x - w / 2, y, 11); g.arcTo(x - w / 2, y - 11, x, y - 11, 11); g.closePath();
+      g.fillStyle = kl; g.fill(); g.strokeStyle = '#060922'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#060922'; g.font = '700 13.5px "Hanken Grotesk",Roboto,sans-serif'; g.fillText((n > 1 ? n + '× ' : '') + (buy ? 'A' : 'V'), x, y + .5);
+    });
+  });
+  g.restore();
 }
 function openModal() { $('modal').hidden = false; }
 function closeModal() { $('modal').hidden = true; }
