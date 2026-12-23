@@ -3,10 +3,10 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="theme-color" content="#0f2a4a">
+<meta name="theme-color" content="#101e36">
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--ink:#14202e;--mut:#6b7686;--line:#e4e8ee;--acc:#1d5fd1;--acc2:#e8f0fe;--pos:#0f8a57;--neg:#d0383b;--hero:#0f2a4a;--heroInk:#fff;--chip:#eef1f5}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--ink:#e6edf3;--mut:#8b96a5;--line:#262d36;--acc:#5b9bff;--acc2:#1b2a44;--pos:#3fcf8e;--neg:#ff6b6b;--hero:#13243d;--chip:#1f262f}}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16233a;--mut:#5d687b;--line:#dfe3ea;--acc:#7d5f1e;--accInk:#fff;--acc2:#f5efe0;--pos:#1a7048;--neg:#b3312f;--hero:#101e36;--heroInk:#f7f3e8;--chip:#e9ecf1;--gold:#d6b874;--hpos:#8fd6ac;--hneg:#f3a39b;--hline:rgba(214,184,116,.45)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1322;--card:#131f35;--ink:#ece9e0;--mut:#9ba6b8;--line:#283650;--acc:#d6b874;--accInk:#101e36;--acc2:#2b2a26;--pos:#6fcf9b;--neg:#ff8f87;--chip:#1f2d47}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 button,input,select{font:inherit;color:inherit}
@@ -152,6 +152,21 @@ main.kb{padding-bottom:80vh}
 .priv x-pv{filter:blur(.45em);-webkit-user-select:none;user-select:none}
 .priv #mPhoto:not(:focus),.priv #mYahoo:not(:focus),.priv #addFields input:not([type=date]):not([data-f=broker]):not(:focus):not(:placeholder-shown){filter:blur(6px)}
 .hint{font-size:12.5px;color:var(--mut);margin:-4px 0 10px}
+/* Ontwerp: marineblauw met goud */
+body{font-variant-numeric:tabular-nums}
+.top h1{font-size:20px}
+.hero{border-radius:0!important;border-bottom:3px solid var(--gold)}
+#txHero{border-radius:0!important;padding:14px 16px!important}
+.hero .big{font-size:31px}
+.hi>b,.hero .pos{color:var(--hpos)}.hi>b.neg,.hero .neg{color:var(--hneg)}.hi:first-child>b{color:var(--heroInk)}
+.hi>span,.info{color:var(--heroInk)}.hgrid,.hi.full{border-color:var(--hline)}
+.seg{background:none;border:1px solid var(--hline);border-radius:4px}.seg button{border-radius:3px}.seg button.on{background:var(--gold);color:#101e36}
+.card,.kpi,.ac{border-radius:6px}
+.chip,.btn,.two button,.sum,.kbd,select.sm,.fld input,.fld select,.maprow select,.res{border-radius:4px}
+.chip.on,.btn.p,.two button.on,.kbd,nav .plus span.pl{color:var(--accInk)}
+.sheet{border-radius:10px 10px 0 0}
+.toast{background:#101e36;border:1px solid var(--gold);border-radius:4px}
+.pad button.ok{background:var(--gold);color:#101e36}
 </style>
 </head>
 <body>
@@ -183,7 +198,7 @@ main.kb{padding-bottom:80vh}
     <div id="cnErr" class="err" style="margin-top:10px"></div>
   </div>
 </div>
-<button id="apkUpd" hidden style="position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;border:0;border-radius:12px;padding:12px;background:#1d5fd1;color:#fff;font-size:14px;font-weight:600">Nieuwe versie van de app beschikbaar · tik om te installeren</button>
+<button id="apkUpd" hidden style="position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;border:0;border-radius:12px;padding:12px;background:var(--acc);color:var(--accInk);font-size:14px;font-weight:600">Nieuwe versie van de app beschikbaar · tik om te installeren</button>
 
 <!-- Koppeling met de sheet --><div id="setup" hidden>
   <div class="top"><div class="top-r"><h1>Koppel je sheet</h1></div></div>
@@ -817,7 +832,7 @@ function closeModal() { $('modal').hidden = true; }
 $('modal').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
 
 /* Verdeling */
-var PAL = ['#1d5fd1', '#12a37a', '#f0a01c', '#d9465b', '#7a52cc', '#16a3c7', '#8c9a2a', '#e0703a', '#5b6b82', '#c04fa0'];
+var PAL = ['#c29a45', '#3f78b5', '#4f9d7c', '#b8574f', '#7d6aa8', '#3fa0ae', '#8c9a4a', '#c9784a', '#74839a', '#a8688f'];
 function renderAlloc(sc) {
   var opts = [['broker', 'Broker'], ['position', 'Positie']]
     .filter(function (o) { return o[0] !== 'broker' || (S.scope === 'ALL' && S.data.brokers.length > 1); });
@@ -881,7 +896,7 @@ function renderClosed(sc) {
 $('clYear').onchange = $('clMonth').onchange = function () { renderClosed(S.data.scopes[S.scope]); };
 
 /* Dividenden */
-var KC = { 'Aandelen': PAL[0], 'ETF': PAL[2] };
+var KC = { 'Aandelen': PAL[0], 'ETF': PAL[1] };
 function renderDivKind(list) {
   var m = {}, back = 0, tot = 0;
   list.forEach(function (d) {
