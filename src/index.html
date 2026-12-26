@@ -225,6 +225,11 @@ nav{background:#080c2b;border-top:1px solid #1a2050;padding:8px 6px calc(10px + 
 .warn{margin:20px 16px 0!important}
 .av{display:inline-block;min-width:18px;height:18px;border-radius:9px;margin-right:6px;font:700 12px/18px "Hanken Grotesk",Roboto,sans-serif;text-align:center;color:#060922;background:var(--pos)}.av.v{background:var(--neg)}
 .priv svg .pv{filter:blur(6px)}
+/* wisselen van kaart */
+.stapel button{transition:transform .14s cubic-bezier(.16,1,.3,1)}.stapel button:active{transform:translateY(-7px)}
+.dans #stapel,.dans #ovCard{opacity:0}.sky>.dansvloer{position:absolute;inset:0;z-index:3;pointer-events:none}
+.dk{position:absolute;left:0;top:0;height:228px;transform-origin:0 0}.dk>.kaart{margin:0}.dk>.rug{position:absolute;inset:0;border-radius:24px;overflow:hidden;box-shadow:0 -12px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.28)}.dk>.rug>b{position:absolute;left:0;top:0;transform-origin:0 0;padding:11px 20px;font-weight:650;font-size:15px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.stapel button{transition:none}.stapel button:active{transform:none}}
 </style>
 </head>
 <body class="t-ov">
@@ -798,9 +803,59 @@ function fillPeriod(ySel, mSel, keys) {
 function inPeriod(k, y, m) { return (!y || k.slice(0, 4) === y) && (!m || k.slice(5, 7) === m); }
 function kiesScope(e) {
   var b = e.target.closest('button'); if (!b) return;
-  S.scope = b.getAttribute('data-s'); render();
+  var s = b.getAttribute('data-s');
+  if (b.parentNode === $('stapel')) return wissel(s);
+  S.scope = s; render();
 }
-$('scopeSeg').addEventListener('click', kiesScope); $('stapel').addEventListener('click', kiesScope);
+/* Kaart wisselen: wat voor de gekozen kaart ligt schuift van de stapel, de gekozen kaart komt vrij en de rest gaat er achteraan weer in.
+   De echte kaarten staan er meteen (en blijven aantikbaar), de beweging loopt met kopieën erboven. */
+var dansStop = null;
+function kaartPlaatsen() {
+  var o = $('sky').getBoundingClientRect(), p = {}, l = [].slice.call($('stapel').children).reverse();
+  [$('ovCard')].concat(l).forEach(function (el, k) {
+    var x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth;
+    if (k) { x += $('stapel').offsetLeft * (el.offsetParent === $('stapel') ? 1 : 0); y += $('stapel').offsetTop * (el.offsetParent === $('stapel') ? 1 : 0); }
+    p[k ? el.getAttribute('data-s') : S.scope] = { k: k, x: x, y: y, w: w };
+  });
+  return p;
+}
+function kaartKopie() {
+  var c = $('ovCard').cloneNode(true);
+  [c].concat([].slice.call(c.querySelectorAll('[id]'))).forEach(function (n) { n.removeAttribute('id'); });
+  return c;
+}
+function wissel(naar) {
+  if (dansStop) dansStop();
+  var van = S.scope, A = kaartPlaatsen(), voor = {}; voor[van] = kaartKopie();
+  S.scope = naar; render();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { $('ovCard').animate([{ opacity: .3 }, { opacity: 1 }], 160); return; }
+  var B = kaartPlaatsen(), sky = $('sky'), vloer = document.createElement('div'), T = 640, S1 = .44, W = B[naar].w, laagte = B[naar].y + 240, an = [];
+  voor[naar] = kaartKopie(); vloer.className = 'dansvloer'; vloer.setAttribute('aria-hidden', 'true');
+  var stand = function (p, y) { return 'translate(' + p.x + 'px,' + (y == null ? p.y : y) + 'px) scale(' + p.w / W + ')'; };
+  var speel = function (el, kf, ease) { var a = el.animate(kf, { duration: T, easing: ease || 'linear', fill: 'both' }); an.push(a); return a; };
+  var UIT = 'cubic-bezier(.16,1,.3,1)', WEG = 'cubic-bezier(.45,0,.25,1)', weg = Object.keys(A).filter(function (s) { return A[s].k < A[naar].k; });
+  Object.keys(A).forEach(function (s) {
+    var a = A[s], b = B[s], el = document.createElement('div'), rug = document.createElement('div'), nm = document.createElement('b');
+    el.className = 'dk'; el.style.width = W + 'px'; if (voor[s]) el.append(voor[s]);
+    rug.className = 'rug mt-' + scopeMT(s); nm.textContent = scopeLabel(s); rug.append(nm); el.append(rug); vloer.append(el);
+    speel(nm, [{ transform: 'scale(' + W / a.w + ')' }, { transform: 'scale(' + W / b.w + ')' }]);
+    if (s === naar) {
+      speel(el, [{ transform: stand(a), easing: UIT }, { transform: stand(b), offset: .8 }, { transform: stand(b) }]);
+      speel(rug, [{ opacity: 1 }, { opacity: 0, offset: .16 }, { opacity: 0 }]);
+    } else if (weg.indexOf(s) > -1) {
+      speel(el, [{ transform: stand(a), easing: WEG }, { transform: stand({ x: (a.x + b.x) / 2, w: (a.w + b.w) / 2 }, laagte), offset: S1, easing: UIT }, { transform: stand(b) }]);
+      speel(rug, a.k ? [{ opacity: 1 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 0, offset: S1 }, { opacity: 1, offset: .62 }, { opacity: 1 }]);
+      /* gaat deze kaart achter een andere die mee van de stapel ging, dan wisselt ze onzichtbaar van plaats */
+      if (weg.some(function (o) { return A[o].k > a.k && B[o].k < b.k; })) speel(el, [{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0, offset: S1 }, { opacity: 0, offset: S1 + .02 }, { opacity: 1, offset: .6 }, { opacity: 1 }]);
+    } else speel(el, [{ transform: stand(a), easing: UIT }, { transform: stand(b) }]);
+    speel(el, [{ zIndex: 9 - a.k }, { zIndex: 9 - a.k, offset: S1 }, { zIndex: 9 - b.k, offset: S1 }, { zIndex: 9 - b.k }]);
+  });
+  speel($('chart'), [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .9 }, { opacity: 1 }]);
+  sky.append(vloer); sky.classList.add('dans');
+  dansStop = function () { dansStop = null; clearTimeout(vangnet); an.forEach(function (x) { x.onfinish = null; x.cancel(); }); vloer.remove(); sky.classList.remove('dans'); };
+  an[0].onfinish = function () { if (dansStop) dansStop(); };
+  var vangnet = setTimeout(function () { if (dansStop) dansStop(); }, T + 150); // voor als de telefoon de beweging stilzet
+}$('scopeSeg').addEventListener('click', kiesScope); $('stapel').addEventListener('click', kiesScope);
 /* Op Overzicht komt de brokerkeuze pas bovenaan te staan als de kaarten uit beeld zijn */
 function laag() { document.body.classList.toggle('laag', window.scrollY > $('ovCard').offsetTop + 160); }
 window.addEventListener('scroll', laag, { passive: true });
